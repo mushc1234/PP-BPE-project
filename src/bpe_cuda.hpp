@@ -47,7 +47,9 @@ class CudaEncoder
 {
 public:
     // Builds the merge hash table on the host and copies it (and the byte table) to the GPU.
-    explicit CudaEncoder(const Tokenizer &tok);
+    // pinned = false: host buffers are ordinary pageable memory and the text is not registered
+    // (A/B for pinned memory; H2D/D2H then go through the driver's staging buffer).
+    explicit CudaEncoder(const Tokenizer &tok, bool pinned = true);
     ~CudaEncoder();
     CudaEncoder(const CudaEncoder &) = delete;
     CudaEncoder &operator=(const CudaEncoder &) = delete;
@@ -73,6 +75,7 @@ public:
 private:
     void free_buffers();
 
+    bool pinned_ = true;
     void *d_table_ = nullptr; // Slot[slots]
     unsigned mask_ = 0;
 

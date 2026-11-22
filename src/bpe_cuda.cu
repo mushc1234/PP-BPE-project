@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <chrono>
 #include <climits>
+#include <cstdlib>
 #include <cstdio>
 #include <stdexcept>
 #include <string>
@@ -446,10 +447,35 @@ void grow_device(T *&p, size_t &cap, size_t need)
     CUDA_CHECK(cudaMalloc(&p, need * sizeof(T)));
     cap = need;
 }
+// Host buffers: pinned (cudaMallocHost) or pageable (malloc), chosen per encoder (--pageable, Task 6).
+template <class T>
+void host_alloc(T *&p, size_t n, bool pinned)
+{
+    if (pinned)
+        CUDA_CHECK(cudaMallocHost(&p, n * sizeof(T)));
+    else
+    {
+        p = static_cast<T *>(std::malloc(n * sizeof(T)));
+        if (!p)
+            throw std::runtime_error("out of host memory");
+    }
+}
+template <class T>
+void host_free(T *&p, bool pinned)
+{
+    if (p)
+    {
+        if (pinned)
+            cudaFreeHost(p);
+        else
+            std::free(p);
+    }
+    p = nullptr;
+}
 } // namespace
 
 // ------------------------------------------------------------------ host side
-CudaEncoder::CudaEncoder(const Tokenizer &tok)
+CudaEncoder::CudaEncoder(const Tokenizer &tok, bool pinned) : pinned_(pinned)
 {
     const auto &merges = tok.merge_table();
     const size_t slots = size_t(1) << TABLE_BITS;
@@ -513,9 +539,9 @@ void CudaEncoder::free_buffers()
     cudaFree(d_ids_);
     cudaFree(d_ws_);
     cudaFree(d_scan_tmp_);
-    cudaFreeHost(h_off_);
-    cudaFreeHost(h_order_);
-    cudaFreeHost(h_ids_);
+    host_free(h_off_, pinned_);
+    host_free(h_order_, pinned_);
+    host_free(h_ids_, pinned_);
 }
 
 size_t CudaEncoder::self_test(const Tokenizer &tok)
@@ -582,24 +608,24 @@ void CudaEncoder::encode(const std::string &text, const Span *words, size_t n_wo
 
     // ---- one-off: pin the text (not part of "encode") ----
     auto t0 = Clock::now();
-    CUDA_CHECK(cudaHostRegister(const_cast<char *>(text.data()), std::max<size_t>(n_bytes, 1), cudaHostRegisterDefault));
+    if (pinned_)
+        CUDA_CHECK(cudaHostRegister(const_cast<char *>(text.data()), std::max<size_t>(n_bytes, 1), cudaHostRegisterDefault));
     tm.pin = ms_since(t0);
 
     // ---- one-off: pinned host offsets (+ order) for the whole input ----
     t0 = Clock::now();
     if (n_words + 1 > cap_words_)
     {
-        cudaFreeHost(h_off_);
-        cudaFreeHost(h_order_);
-        h_order_ = nullptr;
-        CUDA_CHECK(cudaMallocHost(&h_off_, (n_words + 1) * sizeof(uint32_t)));
+        host_free(h_off_, pinned_);
+        host_free(h_order_, pinned_);
+        host_alloc(h_off_, n_words + 1, pinned_);
         cap_words_ = n_words + 1;
         cap_order_ = 0;
     }
     if (sort_by_length && cap_order_ < n_words + 1)
     {
-        cudaFreeHost(h_order_);
-        CUDA_CHECK(cudaMallocHost(&h_order_, (n_words + 1) * sizeof(uint32_t)));
+        host_free(h_order_, pinned_);
+        host_alloc(h_order_, n_words + 1, pinned_);
         cap_order_ = n_words + 1;
     }
     tm.alloc = ms_since(t0);
@@ -698,8 +724,8 @@ void CudaEncoder::encode(const std::string &text, const Span *words, size_t n_wo
     grow_device(d_scan_tmp_, cap_scan_, scan_temp_size(bw1) + 1);
     if (batched && cap_ids_ < n_bytes + 1) // unknown total: upper bound = bytes
     {
-        cudaFreeHost(h_ids_);
-        CUDA_CHECK(cudaMallocHost(&h_ids_, (n_bytes + 1) * sizeof(int32_t)));
+        host_free(h_ids_, pinned_);
+        host_alloc(h_ids_, n_bytes + 1, pinned_);
         cap_ids_ = n_bytes + 1;
     }
     tm.alloc += ms_since(t0);
@@ -765,8 +791,8 @@ void CudaEncoder::encode(const std::string &text, const Span *words, size_t n_wo
         if (!batched && cap_ids_ < size_t(total) + 1) // single batch: exact size, known now
         {
             auto ta = Clock::now();
-            cudaFreeHost(h_ids_);
-            CUDA_CHECK(cudaMallocHost(&h_ids_, (size_t(total) + 1) * sizeof(int32_t)));
+            host_free(h_ids_, pinned_);
+            host_alloc(h_ids_, size_t(total) + 1, pinned_);
             cap_ids_ = size_t(total) + 1;
             tm.alloc += ms_since(ta);
         }
@@ -802,5 +828,6 @@ void CudaEncoder::encode(const std::string &text, const Span *words, size_t n_wo
     st.batch_ms_max = latency.empty() ? 0 : latency.back();
     for (auto &x : e)
         cudaEventDestroy(x);
-    CUDA_CHECK(cudaHostUnregister(const_cast<char *>(text.data())));
+    if (pinned_)
+        CUDA_CHECK(cudaHostUnregister(const_cast<char *>(text.data())));
 }

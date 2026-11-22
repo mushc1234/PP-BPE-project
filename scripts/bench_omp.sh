@@ -11,6 +11,7 @@
 #   -a          encoder (default naive); -p pretokenize mode (default par); -s scratch buffer (default on)
 #   -t          thread counts to sweep (default "1 2 4 6 8 12 16")
 #   -S / -C     schedules (default "static dynamic guided") / chunks (default "0 64 1024 16384")
+#   -b BIN      OpenMP binary to measure (default bin/bpe_omp; e.g. an older build for an A/B)
 #   -D          thread counts for which (dynamic, chunk 0 = 1) is run (default: all). It is very slow on
 #               train (scheduling overhead); M4 keeps only "1 8 16" for the overhead figure.
 #   -m          load-balance inputs: data/mixed/clustered.txt and data/mixed/shuffled.txt
@@ -40,7 +41,8 @@ THREADS=(1 2 4 6 8 12 16) # ws-2080ti-01: 8 physical cores / 16 logical (REVIEW.
 SCHEDULES=(static dynamic guided)
 CHUNKS=(0 64 1024 16384) # 0 = OpenMP default chunk for that schedule
 DYN0_THREADS=""          # empty = all
-while getopts "n:a:p:s:t:S:C:D:m" opt; do
+OMP_BIN=bin/bpe_omp
+while getopts "n:a:p:s:t:S:C:D:b:m" opt; do
     case $opt in
         n) RUNS=$OPTARG ;;
         a) ALGO=$OPTARG ;;
@@ -50,6 +52,7 @@ while getopts "n:a:p:s:t:S:C:D:m" opt; do
         S) read -r -a SCHEDULES <<< "$OPTARG" ;;
         C) read -r -a CHUNKS <<< "$OPTARG" ;;
         D) DYN0_THREADS=$OPTARG ;;
+        b) OMP_BIN=$OPTARG ;;
         m) MIXED=1 ;;
         *) echo "usage: see the header of $0" >&2; exit 1 ;;
     esac
@@ -85,6 +88,7 @@ echo "load    : $(cut -d' ' -f1-3 /proc/loadavg) (start)"
 sweep() {
     local INPUT=$1 OUT=$2
     local OUT_T=${OUT%.csv}_threads.csv
+    echo "binary  : $OMP_BIN"
     echo "input   : $INPUT   algo: $ALGO   pretok: $PRETOK   scratch: $SCRATCH   runs: $RUNS"
 
     # ---- reference output + sequential baseline (denominator of the speedup, D5) ----
@@ -108,7 +112,7 @@ sweep() {
                             --pretok "$PRETOK" --scratch "$SCRATCH")
 
                 # correctness first (this run also serves as the warm-up)
-                bin/bpe_omp "${args[@]}" -o "$tmp/omp.bin" > /dev/null
+                "$OMP_BIN" "${args[@]}" -o "$tmp/omp.bin" > /dev/null
                 if ! cmp -s "$tmp/ref.bin" "$tmp/omp.bin"; then
                     echo "MISMATCH: threads=$t schedule=$s chunk=$c" >&2
                     exit 1
@@ -116,7 +120,7 @@ sweep() {
 
                 : > "$tmp/runs.txt"
                 for ((r = 1; r <= RUNS; r++)); do
-                    bin/bpe_omp "${args[@]}" >> "$tmp/runs.txt"
+                    "$OMP_BIN" "${args[@]}" >> "$tmp/runs.txt"
                 done
                 local pre enc tot imb sp eff
                 pre=$(field pretokenize "$tmp/runs.txt" | median)
