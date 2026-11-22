@@ -1,11 +1,12 @@
 // CUDA BPE encoder: CPU pre-tokenization (OpenMP) + GPU encoding.
 //
 // Usage: bpe_cuda <input.txt> [-o ids.bin] [--threads N] [--pretok seq|par] [--long-threshold K]
-//                 [--sort none|length] [--batch-words N] [--pageable] [--no-selftest] [--vocab path] [--merges path]
+//                 [--sort none|length] [--batch-words N] [--pageable] [--no-selftest] [--warm] [--vocab path] [--merges path]
 //   Same output (ids.bin) as `bpe_seq --algo naive`, byte for byte.
 //   Timing lines: pretokenize / encode / total as bpe_seq (bench.sh works); encode = pack + H2D +
 //   kernels + D2H (+ sort). One-off costs (CUDA context, table upload, pinning, allocation) are
 //   printed separately, and "end-to-end" adds them to total.
+//   --warm: run pretokenize + encode once untimed first, report the second run (Task 8).
 #include <omp.h>
 
 #include <chrono>
@@ -36,7 +37,7 @@ int main(int argc, char **argv)
     std::string vocab = "data/gpt2/vocab.json", merges = "data/gpt2/merges.txt";
     int threads = omp_get_max_threads(), long_threshold = 64;
     size_t batch_words = 0; // 0 = whole input in one batch
-    bool selftest = true, pinned = true;
+    bool selftest = true, pinned = true, warm = false;
     for (int i = 1; i < argc; i++)
     {
         if (!strcmp(argv[i], "-o") && i + 1 < argc)
@@ -59,6 +60,8 @@ int main(int argc, char **argv)
             pinned = false;
         else if (!strcmp(argv[i], "--no-selftest"))
             selftest = false;
+        else if (!strcmp(argv[i], "--warm"))
+            warm = true;
         else
             input = argv[i];
     }
@@ -67,7 +70,7 @@ int main(int argc, char **argv)
     {
         std::cerr << "usage: " << argv[0]
                   << " <input.txt> [-o ids.bin] [--threads N] [--pretok seq|par] [--long-threshold 1..64]"
-                     " [--sort none|length] [--batch-words N] [--pageable] [--no-selftest] [--vocab p] [--merges p]\n";
+                     " [--sort none|length] [--batch-words N] [--pageable] [--no-selftest] [--warm] [--vocab p] [--merges p]\n";
         return 1;
     }
 
@@ -93,55 +96,68 @@ int main(int argc, char **argv)
         if (selftest && enc.self_test(tok) != 0)
             throw std::runtime_error("GPU hash table self-test failed");
 
-        // ---- pretokenize (CPU) ----
-        t0 = Clock::now();
-        std::vector<Span> words_seq;
-        SpanVec words_par;
-        if (pretok == "par" && threads > 1)
-            words_par = pretokenize_parallel(text, threads);
-        else
-            words_seq = Tokenizer::pretokenize(text);
-        const Span *words = words_par.empty() ? words_seq.data() : words_par.data();
-        const size_t n_words = words_par.empty() ? words_seq.size() : words_par.size();
-        double t_pre = ms_since(t0);
-
-        // ---- encode (GPU) ----
-        CudaTimes tm;
-        CudaStats st;
-        enc.encode(text, words, n_words, long_threshold, sort == "length", batch_words, tm, st);
-        const double t_enc = tm.pack + tm.sort + tm.h2d + tm.k_short + tm.k_long + tm.scan + tm.compact + tm.d2h;
-        const double total = t_pre + t_enc;
-        const auto &hs = enc.hash_stats;
-
-        cudaDeviceProp prop;
-        cudaGetDeviceProperties(&prop, 0);
-        std::printf("algorithm  : cuda (%s, sm_%d%d)\n", prop.name, prop.major, prop.minor);
-        std::printf("pretok mode: %s, %d CPU threads\n", pretok.c_str(), threads);
-        std::printf("long words : > %d bytes -> block kernel; sort: %s; host memory: %s\n", long_threshold, sort.c_str(),
-                    pinned ? "pinned" : "pageable");
-        std::printf("hash table : %zu slots, %zu entries, load %.3f, max probe %d, avg probes hit %.3f / miss %.3f\n",
-                    hs.slots, hs.entries, hs.load_factor, hs.max_probe, hs.avg_probe_hit, hs.avg_probe_miss);
-        std::printf("bytes      : %zu\n", text.size());
-        std::printf("words      : %zu  (short %zu, long %zu)\n", n_words, st.n_short, st.n_long);
-        std::printf("tokens     : %zu\n", enc.num_ids());
-        std::printf("long rounds: %llu  (a == b: %llu)\n", st.long_rounds, st.long_eq_rounds);
-        std::printf("batches    : %zu x %zu words; per-batch GPU time (H2D+kernels+D2H) median %.3f ms, max %.3f ms\n",
-                    st.batches, st.batch_words, st.batch_ms_median, st.batch_ms_max);
-        std::printf("pretokenize: %.2f ms\n", t_pre);
-        std::printf("encode     : %.2f ms\n", t_enc);
-        std::printf("total      : %.2f ms  (%.0f tokens/s)\n", total, enc.num_ids() / (total / 1000.0));
-        std::printf("stage gpu  : pack %.2f | sort %.2f | h2d %.2f | k_short %.2f | k_long %.2f | scan %.2f | "
-                    "compact %.2f | d2h %.2f ms\n",
-                    tm.pack, tm.sort, tm.h2d, tm.k_short, tm.k_long, tm.scan, tm.compact, tm.d2h);
-        std::printf("setup      : context %.2f | table %.2f | pin %.2f | alloc %.2f ms\n", t_ctx, t_table, tm.pin,
-                    tm.alloc);
-        std::printf("end-to-end : %.2f ms  (total + pin + alloc; context and table excluded)\n",
-                    total + tm.pin + tm.alloc);
-
-        if (!out_path.empty())
+        // --warm (Task 8, D48): pretokenize + encode the same input once in this process without
+        // reporting it, then time the second run. The OpenMP thread team, the device and pinned host
+        // buffers (grown on demand, so the second run allocates nothing) and the caches are warm; the
+        // text is pinned again on every encode() call (cudaHostRegister / Unregister), so "pin" stays.
+        const int passes = warm ? 2 : 1;
+        for (int pass = 0; pass < passes; pass++)
         {
-            std::ofstream o(out_path, std::ios::binary);
-            o.write(reinterpret_cast<const char *>(enc.ids()), enc.num_ids() * sizeof(int32_t));
+            // ---- pretokenize (CPU) ----
+            t0 = Clock::now();
+            std::vector<Span> words_seq;
+            SpanVec words_par;
+            if (pretok == "par" && threads > 1)
+                words_par = pretokenize_parallel(text, threads);
+            else
+                words_seq = Tokenizer::pretokenize(text);
+            const Span *words = words_par.empty() ? words_seq.data() : words_par.data();
+            const size_t n_words = words_par.empty() ? words_seq.size() : words_par.size();
+            double t_pre = ms_since(t0);
+
+            // ---- encode (GPU) ----
+            CudaTimes tm;
+            CudaStats st;
+            enc.encode(text, words, n_words, long_threshold, sort == "length", batch_words, tm, st);
+            const double t_enc = tm.pack + tm.sort + tm.h2d + tm.k_short + tm.k_long + tm.scan + tm.compact + tm.d2h;
+            const double total = t_pre + t_enc;
+            if (pass + 1 < passes)
+                continue; // warm-up pass: nothing is reported or written
+
+            const auto &hs = enc.hash_stats;
+
+            cudaDeviceProp prop;
+            cudaGetDeviceProperties(&prop, 0);
+            std::printf("algorithm  : cuda (%s, sm_%d%d)\n", prop.name, prop.major, prop.minor);
+            std::printf("pretok mode: %s, %d CPU threads\n", pretok.c_str(), threads);
+            std::printf("long words : > %d bytes -> block kernel; sort: %s; host memory: %s\n", long_threshold, sort.c_str(),
+                        pinned ? "pinned" : "pageable");
+            if (warm)
+                std::printf("warm       : on (second run in this process is reported)\n");
+            std::printf("hash table : %zu slots, %zu entries, load %.3f, max probe %d, avg probes hit %.3f / miss %.3f\n",
+                        hs.slots, hs.entries, hs.load_factor, hs.max_probe, hs.avg_probe_hit, hs.avg_probe_miss);
+            std::printf("bytes      : %zu\n", text.size());
+            std::printf("words      : %zu  (short %zu, long %zu)\n", n_words, st.n_short, st.n_long);
+            std::printf("tokens     : %zu\n", enc.num_ids());
+            std::printf("long rounds: %llu  (a == b: %llu)\n", st.long_rounds, st.long_eq_rounds);
+            std::printf("batches    : %zu x %zu words; per-batch GPU time (H2D+kernels+D2H) median %.3f ms, max %.3f ms\n",
+                        st.batches, st.batch_words, st.batch_ms_median, st.batch_ms_max);
+            std::printf("pretokenize: %.2f ms\n", t_pre);
+            std::printf("encode     : %.2f ms\n", t_enc);
+            std::printf("total      : %.2f ms  (%.0f tokens/s)\n", total, enc.num_ids() / (total / 1000.0));
+            std::printf("stage gpu  : pack %.2f | sort %.2f | h2d %.2f | k_short %.2f | k_long %.2f | scan %.2f | "
+                        "compact %.2f | d2h %.2f ms\n",
+                        tm.pack, tm.sort, tm.h2d, tm.k_short, tm.k_long, tm.scan, tm.compact, tm.d2h);
+            std::printf("setup      : context %.2f | table %.2f | pin %.2f | alloc %.2f ms\n", t_ctx, t_table, tm.pin,
+                        tm.alloc);
+            std::printf("end-to-end : %.2f ms  (total + pin + alloc; context and table excluded)\n",
+                        total + tm.pin + tm.alloc);
+
+            if (!out_path.empty())
+            {
+                std::ofstream o(out_path, std::ios::binary);
+                o.write(reinterpret_cast<const char *>(enc.ids()), enc.num_ids() * sizeof(int32_t));
+            }
         }
     }
     catch (const std::exception &e)

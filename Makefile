@@ -3,11 +3,16 @@ CXXFLAGS ?= -std=c++17 -O2 -Wall -Wextra
 SRCS      = src/main_seq.cpp src/bpe.cpp
 DEPS      = src/bpe.hpp src/unicode_tables.inc
 
-all: bin/bpe_seq bin/bpe_omp bin/test_pretok_split
+all: bin/bpe_seq bin/bpe_seq_warm bin/bpe_omp bin/test_pretok_split
 
 bin/bpe_seq: $(SRCS) $(DEPS)
 	@mkdir -p bin
 	$(CXX) $(CXXFLAGS) $(SRCS) -o $@ $(LDFLAGS)
+
+# Warm variant of bpe_seq (Task 8): same flags, timed part run twice, second reported.
+bin/bpe_seq_warm: src/main_seq_warm.cpp src/bpe.cpp $(DEPS)
+	@mkdir -p bin
+	$(CXX) $(CXXFLAGS) src/main_seq_warm.cpp src/bpe.cpp -o $@ $(LDFLAGS)
 
 # OpenMP version. bpe.cpp is shared with bpe_seq; bpe_omp.cpp / pretok_par.cpp hold the OpenMP-only parts.
 OMP_SRCS = src/main_omp.cpp src/bpe.cpp src/bpe_omp.cpp src/pretok_par.cpp
