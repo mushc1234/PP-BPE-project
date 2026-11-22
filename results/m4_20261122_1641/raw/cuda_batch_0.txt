@@ -1,0 +1,75 @@
+algorithm  : cuda (NVIDIA GeForce RTX 2080 Ti, sm_75)
+pretok mode: par, 16 CPU threads
+long words : > 64 bytes -> block kernel; sort: none; host memory: pinned
+hash table : 131072 slots, 50000 entries, load 0.381, max probe 14, avg probes hit 1.311 / miss 1.807
+bytes      : 539295549
+words      : 104066999  (short 104066991, long 8)
+tokens     : 117920140
+long rounds: 188  (a == b: 1)
+batches    : 1 x 104066999 words; per-batch GPU time (H2D+kernels+D2H) median 320.397 ms, max 320.397 ms
+pretokenize: 884.59 ms
+encode     : 391.60 ms
+total      : 1276.20 ms  (92399729 tokens/s)
+stage gpu  : pack 71.21 | sort 0.00 | h2d 118.93 | k_short 132.64 | k_long 0.09 | scan 3.95 | compact 6.46 | d2h 58.33 ms
+setup      : context 121.36 | table 3.58 | pin 32.97 | alloc 230.78 ms
+end-to-end : 1539.95 ms  (total + pin + alloc; context and table excluded)
+algorithm  : cuda (NVIDIA GeForce RTX 2080 Ti, sm_75)
+pretok mode: par, 16 CPU threads
+long words : > 64 bytes -> block kernel; sort: none; host memory: pinned
+hash table : 131072 slots, 50000 entries, load 0.381, max probe 14, avg probes hit 1.311 / miss 1.807
+bytes      : 539295549
+words      : 104066999  (short 104066991, long 8)
+tokens     : 117920140
+long rounds: 188  (a == b: 1)
+batches    : 1 x 104066999 words; per-batch GPU time (H2D+kernels+D2H) median 326.883 ms, max 326.883 ms
+pretokenize: 872.93 ms
+encode     : 398.18 ms
+total      : 1271.11 ms  (92769653 tokens/s)
+stage gpu  : pack 71.29 | sort 0.00 | h2d 118.74 | k_short 145.42 | k_long 0.10 | scan 4.34 | compact 6.47 | d2h 51.80 ms
+setup      : context 121.51 | table 3.63 | pin 34.25 | alloc 214.84 ms
+end-to-end : 1520.20 ms  (total + pin + alloc; context and table excluded)
+algorithm  : cuda (NVIDIA GeForce RTX 2080 Ti, sm_75)
+pretok mode: par, 16 CPU threads
+long words : > 64 bytes -> block kernel; sort: none; host memory: pinned
+hash table : 131072 slots, 50000 entries, load 0.381, max probe 14, avg probes hit 1.311 / miss 1.807
+bytes      : 539295549
+words      : 104066999  (short 104066991, long 8)
+tokens     : 117920140
+long rounds: 188  (a == b: 1)
+batches    : 1 x 104066999 words; per-batch GPU time (H2D+kernels+D2H) median 324.919 ms, max 324.919 ms
+pretokenize: 884.41 ms
+encode     : 396.86 ms
+total      : 1281.28 ms  (92033355 tokens/s)
+stage gpu  : pack 71.94 | sort 0.00 | h2d 118.74 | k_short 143.09 | k_long 0.10 | scan 4.29 | compact 6.46 | d2h 52.24 ms
+setup      : context 129.44 | table 3.54 | pin 34.14 | alloc 213.51 ms
+end-to-end : 1528.93 ms  (total + pin + alloc; context and table excluded)
+algorithm  : cuda (NVIDIA GeForce RTX 2080 Ti, sm_75)
+pretok mode: par, 16 CPU threads
+long words : > 64 bytes -> block kernel; sort: none; host memory: pinned
+hash table : 131072 slots, 50000 entries, load 0.381, max probe 14, avg probes hit 1.311 / miss 1.807
+bytes      : 539295549
+words      : 104066999  (short 104066991, long 8)
+tokens     : 117920140
+long rounds: 188  (a == b: 1)
+batches    : 1 x 104066999 words; per-batch GPU time (H2D+kernels+D2H) median 336.551 ms, max 336.551 ms
+pretokenize: 881.34 ms
+encode     : 407.72 ms
+total      : 1289.06 ms  (91477945 tokens/s)
+stage gpu  : pack 71.17 | sort 0.00 | h2d 118.72 | k_short 154.80 | k_long 0.09 | scan 3.96 | compact 6.47 | d2h 52.51 ms
+setup      : context 126.03 | table 3.60 | pin 29.73 | alloc 214.14 ms
+end-to-end : 1532.92 ms  (total + pin + alloc; context and table excluded)
+algorithm  : cuda (NVIDIA GeForce RTX 2080 Ti, sm_75)
+pretok mode: par, 16 CPU threads
+long words : > 64 bytes -> block kernel; sort: none; host memory: pinned
+hash table : 131072 slots, 50000 entries, load 0.381, max probe 14, avg probes hit 1.311 / miss 1.807
+bytes      : 539295549
+words      : 104066999  (short 104066991, long 8)
+tokens     : 117920140
+long rounds: 188  (a == b: 1)
+batches    : 1 x 104066999 words; per-batch GPU time (H2D+kernels+D2H) median 335.198 ms, max 335.198 ms
+pretokenize: 881.93 ms
+encode     : 406.35 ms
+total      : 1288.28 ms  (91533115 tokens/s)
+stage gpu  : pack 71.15 | sort 0.00 | h2d 118.71 | k_short 153.86 | k_long 0.09 | scan 3.96 | compact 6.47 | d2h 52.12 ms
+setup      : context 127.93 | table 3.55 | pin 34.01 | alloc 215.66 ms
+end-to-end : 1537.95 ms  (total + pin + alloc; context and table excluded)

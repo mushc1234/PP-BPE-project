@@ -1,0 +1,4 @@
+threads,schedule,chunk,pretok_ms,encode_ms,total_ms,imbalance,speedup,efficiency,seq_total_ms
+1,static,0,4358.830,33549.090,37898.040,1.000,1.023,1.023,38779.52
+8,static,0,1036.800,5278.190,6317.700,1.099,6.138,0.767,38779.52
+16,static,0,920.090,3477.270,4379.640,1.074,8.854,0.553,38779.52

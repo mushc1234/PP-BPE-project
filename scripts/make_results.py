@@ -291,11 +291,11 @@ def main():
     if naive and heap:
         item("heap 版（O(n log n)）取代 naive（O(n²)）", verdict(naive["encode_ms"], heap["encode_ms"], "變快", "變慢").replace("（**本次量測和預期相反**）", "（WikiText 上）"),
              f"encode naive {ms(naive['encode_ms'])} ms vs heap {ms(heap['encode_ms'])} ms（heap 慢 {ratio(heap['encode_ms'], naive['encode_ms'])}）",
-             "WikiText 平均 word 約 5 bytes，漸近複雜度用不上，heap 的配置與間接存取反而更貴；組員量到交叉點約 16 bytes。", "已查證")
+             "WikiText 平均 word 約 5 bytes，漸近複雜度用不上，heap 的配置與間接存取反而更貴；交叉點約 10 bytes（課程 server；本機約 16）。", "已查證")
     # GPU thread vs block per word
     bp = first(cuda, variant="block_per_word")
     if cu and bp:
-        item("GPU：一個 thread 一個 word（D8）vs proposal 的一個 block 一個 word",
+        item("GPU：一個 thread 一個 word（D8）vs 全部用 block-per-word",
              verdict(bp["encode_ms"], cu["encode_ms"], "D8 變快", "D8 變慢"),
              f"encode {ms(bp['encode_ms'])} → {ms(cu['encode_ms'])} ms（{ratio(bp['encode_ms'], cu['encode_ms'])}）；"
              f"kernel：block-per-word 的 k_long {ms(bp['k_long_ms'])} ms vs thread-per-word 的 k_short {ms(cu['k_short_ms'])} ms",
@@ -355,23 +355,48 @@ def main():
                  f" vs 整份一次：{ms(whole['encode_ms'])} ms（{rate(whole['tokens_per_s'])} tokens/s）；"
                  f"每段的 GPU 時間中位數 {ms(smallest['batch_median_ms'], 3)} ms",
                  "每一段都有固定成本（數個 kernel 啟動、兩次同步、cudaMemcpy 的延遲，約數十 µs），batch 小時無法攤銷，GPU 也填不滿。", "已查證")
-    # crossover
+    # crossover: the two measured sizes between which a parallel version first beats seq (total)
     if size:
         by_size = {}
         for r in size:
             by_size.setdefault(int(r["bytes"]), {})[r["version"]] = r
-        cross = None
-        for b in sorted(by_size):
-            v = by_size[b]
-            if "cuda" in v and "seq" in v and v["cuda"]["total_ms"] < v["seq"]["total_ms"]:
-                cross = b
-                break
         sizes = sorted(by_size)
+        tpb = tokens / nbytes if tokens and nbytes else None  # tokens per byte of train (inputs are train prefixes)
+
+        def sz(b):
+            kb = f"{b:,} bytes" if b < 1000 else (f"{b / 1e3:.1f} KB" if b < 1e6 else f"{b / 1e6:.1f} MB")
+            if not tpb:
+                return kb
+            t = b * tpb
+            tk = f"{t:.0f}" if t < 1000 else (f"{t / 1e3:.1f}K" if t < 1e6 else f"{t / 1e6:.2f}M")
+            return f"{kb}（約 {tk} token）"
+
+        def crossing(ver):
+            prev = None
+            for b in sizes:
+                v = by_size[b]
+                if ver in v and "seq" in v:
+                    if v[ver]["total_ms"] < v["seq"]["total_ms"]:
+                        return prev, b
+                    prev = b
+            return prev, None
+
+        parts = []
+        for ver in ("cuda", "omp16"):
+            lo, hi = crossing(ver)
+            if hi is None:
+                parts.append(f"seq 對 {ver}：量測範圍內 {ver} 都沒有比 seq 快")
+            elif lo is None:
+                parts.append(f"seq 對 {ver}：最小的 {sz(hi)} {ver} 就比 seq 快")
+            else:
+                parts.append(f"seq 對 {ver}：{sz(lo)} 時 seq 快，{sz(hi)} 時 {ver} 快（seq {ms(by_size[lo]['seq']['total_ms'])} vs {ms(by_size[lo][ver]['total_ms'])} ms → "
+                             f"{ms(by_size[hi]['seq']['total_ms'])} vs {ms(by_size[hi][ver]['total_ms'])} ms）")
         small = by_size[sizes[0]]
-        item("輸入很小時平行版變慢（CPU／GPU 交叉點）", "變慢（小輸入）",
-             f"{sizes[0]:,} bytes：seq {ms(small['seq']['total_ms'])} ms、omp16 {ms(small.get('omp16', {}).get('total_ms'))} ms、"
-             f"cuda {ms(small.get('cuda', {}).get('total_ms'))} ms；cuda 的 total 第一次比 seq 快是在 {cross:,} bytes" if cross else
-             f"{sizes[0]:,} bytes：seq {ms(small['seq']['total_ms'])} ms；cuda 在量測範圍內沒有比 seq 快",
+        ab = (f"{sz(sizes[0])}：seq {ms(small['seq']['total_ms'])} ms、omp16 {ms(small.get('omp16', {}).get('total_ms'))} ms、"
+              f"cuda {ms(small.get('cuda', {}).get('total_ms'))} ms。交叉點：" + "；".join(parts) + "。")
+        if tpb:
+            ab += f"token 數用 train 的比例換算（每 byte 約 {tpb:.3f} token）。"
+        item("輸入很小時平行版變慢（CPU／GPU 交叉點）", "變慢（小輸入）", ab,
              "thread 建立、平行 pretokenize 的切塊與串接、H2D／kernel 啟動都是固定成本，輸入小時大於工作本身。", "已查證")
 
     for i, (title, direction, ab, reason, level) in enumerate(items, 1):

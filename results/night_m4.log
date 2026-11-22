@@ -1,0 +1,531 @@
+night_m4: scheduled 2026-11-22 16:39:44 in /mnt/home/2026/shinewu/PP-BPE-m4 (HEAD 4c58e71)
+night_m4: window 2026-11-22 16:41:00 .. 2026-11-22 18:09:00; results -> /mnt/home/2026/shinewu/PP-BPE-project/results, /mnt/home/2026/shinewu/PP-BPE-project/docs/results.md
+before: 2026-11-22 16:41:44
+uptime:  16:41:44 up 90 days,  5:15, 13 users,  load average: 0.10, 0.06, 0.04
+who | wc -l: 1
+gpu: util 0%, compute apps 0, 9 MiB used
+worktree: /mnt/home/2026/shinewu/PP-BPE-m4
+git rev-parse HEAD: 4c58e7136b1452856053e291aed5cc1cbd797ade
+git status --porcelain:
+  (end of git status)
+
+=== 0 system   2026-11-22 16:41:47   load 0.10 0.06 0.04
+date: 2026-11-22 16:41:47   host: ws-2080ti-01   quick: 0
+git: 4c58e71 
+Architecture:                            x86_64
+--- end of 0 system   2026-11-22 16:41:47   load 0.10 0.06 0.04
+
+=== 1 sequential baseline   2026-11-22 16:41:47   load 0.10 0.06 0.04
+test,naive,20,8.930,80.440,89.380
+test,heap,20,8.985,123.940,132.850
+train,naive,5,4311.160,34463.860,38755.310
+train,heap,5,4317.130,52899.690,57216.830
+--- end of 1 sequential baseline   2026-11-22 16:54:04   load 1.08 1.01 0.65
+
+=== 2 OpenMP sweep on train.txt   2026-11-22 16:54:04   load 1.08 1.01 0.65
+host    : ws-2080ti-01   nproc: 16   physical cores: 8   date: 2026-11-22 16:54:04
+load    : 1.08 1.01 0.65 (start)
+binary  : bin/bpe_omp
+input   : data/wikitext-103/train.txt   algo: naive   pretok: par   scratch: on   runs: 5
+bpe_seq naive total median: 38710.52 ms
+threads 1  static  chunk 0      total 37579.860 ms  speedup  1.030  imbalance 1.000
+threads 1  static  chunk 64     total 37713.410 ms  speedup  1.026  imbalance 1.000
+threads 1  static  chunk 1024   total 37708.720 ms  speedup  1.027  imbalance 1.000
+threads 1  static  chunk 16384  total 37776.530 ms  speedup  1.025  imbalance 1.000
+threads 1  dynamic chunk 0      total 39836.770 ms  speedup  0.972  imbalance 1.000
+threads 1  dynamic chunk 64     total 37827.320 ms  speedup  1.023  imbalance 1.000
+threads 1  dynamic chunk 1024   total 37783.020 ms  speedup  1.025  imbalance 1.000
+threads 1  dynamic chunk 16384  total 37807.510 ms  speedup  1.024  imbalance 1.000
+threads 1  guided  chunk 0      total 37730.810 ms  speedup  1.026  imbalance 1.000
+threads 1  guided  chunk 64     total 37770.330 ms  speedup  1.025  imbalance 1.000
+threads 1  guided  chunk 1024   total 37835.890 ms  speedup  1.023  imbalance 1.000
+threads 1  guided  chunk 16384  total 37700.170 ms  speedup  1.027  imbalance 1.000
+threads 2  static  chunk 0      total 20657.020 ms  speedup  1.874  imbalance 1.002
+threads 2  static  chunk 64     total 20980.550 ms  speedup  1.845  imbalance 1.000
+threads 2  static  chunk 1024   total 20729.150 ms  speedup  1.867  imbalance 1.000
+threads 2  static  chunk 16384  total 20630.140 ms  speedup  1.876  imbalance 1.004
+threads 2  dynamic chunk 64     total 21116.010 ms  speedup  1.833  imbalance 1.000
+threads 2  dynamic chunk 1024   total 20789.870 ms  speedup  1.862  imbalance 1.000
+threads 2  dynamic chunk 16384  total 20706.740 ms  speedup  1.869  imbalance 1.000
+threads 2  guided  chunk 0      total 20618.520 ms  speedup  1.877  imbalance 1.000
+threads 2  guided  chunk 64     total 20718.250 ms  speedup  1.868  imbalance 1.002
+threads 2  guided  chunk 1024   total 20601.120 ms  speedup  1.879  imbalance 1.000
+threads 2  guided  chunk 16384  total 20731.550 ms  speedup  1.867  imbalance 1.003
+threads 4  static  chunk 0      total 10402.640 ms  speedup  3.721  imbalance 1.007
+threads 4  static  chunk 64     total 10685.700 ms  speedup  3.623  imbalance 1.002
+threads 4  static  chunk 1024   total 10456.060 ms  speedup  3.702  imbalance 1.004
+threads 4  static  chunk 16384  total 10347.070 ms  speedup  3.741  imbalance 1.005
+threads 4  dynamic chunk 64     total 10661.950 ms  speedup  3.631  imbalance 1.000
+threads 4  dynamic chunk 1024   total 10441.600 ms  speedup  3.707  imbalance 1.000
+threads 4  dynamic chunk 16384  total 10311.750 ms  speedup  3.754  imbalance 1.000
+threads 4  guided  chunk 0      total 10345.620 ms  speedup  3.742  imbalance 1.004
+threads 4  guided  chunk 64     total 10374.170 ms  speedup  3.731  imbalance 1.009
+threads 4  guided  chunk 1024   total 10375.110 ms  speedup  3.731  imbalance 1.010
+threads 4  guided  chunk 16384  total 10394.220 ms  speedup  3.724  imbalance 1.008
+threads 6  static  chunk 0      total  7714.320 ms  speedup  5.018  imbalance 1.032
+threads 6  static  chunk 64     total  7852.870 ms  speedup  4.929  imbalance 1.027
+threads 6  static  chunk 1024   total  7740.120 ms  speedup  5.001  imbalance 1.027
+threads 6  static  chunk 16384  total  7658.160 ms  speedup  5.055  imbalance 1.031
+threads 6  dynamic chunk 64     total  7746.570 ms  speedup  4.997  imbalance 1.000
+threads 6  dynamic chunk 1024   total  7542.670 ms  speedup  5.132  imbalance 1.000
+threads 6  dynamic chunk 16384  total  7433.070 ms  speedup  5.208  imbalance 1.000
+threads 6  guided  chunk 0      total  7523.710 ms  speedup  5.145  imbalance 1.000
+threads 6  guided  chunk 64     total  7490.150 ms  speedup  5.168  imbalance 1.000
+threads 6  guided  chunk 1024   total  7510.010 ms  speedup  5.155  imbalance 1.000
+threads 6  guided  chunk 16384  total  7503.770 ms  speedup  5.159  imbalance 1.000
+threads 8  static  chunk 0      total  6279.980 ms  speedup  6.164  imbalance 1.095
+threads 8  static  chunk 64     total  6384.310 ms  speedup  6.063  imbalance 1.077
+threads 8  static  chunk 1024   total  6285.480 ms  speedup  6.159  imbalance 1.085
+threads 8  static  chunk 16384  total  6270.430 ms  speedup  6.174  imbalance 1.093
+threads 8  dynamic chunk 0      total  9959.710 ms  speedup  3.887  imbalance 1.000
+threads 8  dynamic chunk 64     total  6067.060 ms  speedup  6.380  imbalance 1.000
+threads 8  dynamic chunk 1024   total  5892.430 ms  speedup  6.570  imbalance 1.000
+threads 8  dynamic chunk 16384  total  5823.130 ms  speedup  6.648  imbalance 1.000
+threads 8  guided  chunk 0      total  5854.430 ms  speedup  6.612  imbalance 1.000
+threads 8  guided  chunk 64     total  5823.950 ms  speedup  6.647  imbalance 1.000
+threads 8  guided  chunk 1024   total  5809.220 ms  speedup  6.664  imbalance 1.000
+threads 8  guided  chunk 16384  total  5847.180 ms  speedup  6.620  imbalance 1.001
+threads 12 static  chunk 0      total  5397.030 ms  speedup  7.173  imbalance 1.161
+threads 12 static  chunk 64     total  5448.180 ms  speedup  7.105  imbalance 1.112
+threads 12 static  chunk 1024   total  5524.990 ms  speedup  7.006  imbalance 1.174
+threads 12 static  chunk 16384  total  5203.890 ms  speedup  7.439  imbalance 1.125
+threads 12 dynamic chunk 64     total  5037.980 ms  speedup  7.684  imbalance 1.000
+threads 12 dynamic chunk 1024   total  4937.820 ms  speedup  7.840  imbalance 1.000
+threads 12 dynamic chunk 16384  total  4882.540 ms  speedup  7.928  imbalance 1.001
+threads 12 guided  chunk 0      total  4938.470 ms  speedup  7.839  imbalance 1.000
+threads 12 guided  chunk 64     total  5400.870 ms  speedup  7.167  imbalance 1.150
+threads 12 guided  chunk 1024   total  4969.080 ms  speedup  7.790  imbalance 1.008
+threads 12 guided  chunk 16384  total  5404.280 ms  speedup  7.163  imbalance 1.149
+threads 16 static  chunk 0      total  4387.100 ms  speedup  8.824  imbalance 1.076
+threads 16 static  chunk 64     total  4307.780 ms  speedup  8.986  imbalance 1.038
+threads 16 static  chunk 1024   total  4305.800 ms  speedup  8.990  imbalance 1.044
+threads 16 static  chunk 16384  total  4333.220 ms  speedup  8.933  imbalance 1.046
+threads 16 dynamic chunk 0      total  6661.950 ms  speedup  5.811  imbalance 1.000
+threads 16 dynamic chunk 64     total  4232.560 ms  speedup  9.146  imbalance 1.000
+threads 16 dynamic chunk 1024   total  4162.720 ms  speedup  9.299  imbalance 1.000
+threads 16 dynamic chunk 16384  total  4136.710 ms  speedup  9.358  imbalance 1.001
+threads 16 guided  chunk 0      total  4384.970 ms  speedup  8.828  imbalance 1.065
+threads 16 guided  chunk 64     total  4381.020 ms  speedup  8.836  imbalance 1.063
+threads 16 guided  chunk 1024   total  4347.170 ms  speedup  8.905  imbalance 1.063
+threads 16 guided  chunk 16384  total  4352.550 ms  speedup  8.894  imbalance 1.063
+wrote /mnt/home/2026/shinewu/PP-BPE-project/results/m4_20261122_1641/omp_main.csv and /mnt/home/2026/shinewu/PP-BPE-project/results/m4_20261122_1641/omp_main_threads.csv
+/mnt/home/2026/shinewu/PP-BPE-project/results/m4_20261122_1641/omp_main.csv: bpe_seq naive total median = 38710.52 ms, physical cores = 8
+
+Best configuration per thread count
+   threads  schedule    chunk  pretok ms  encode ms  total ms  speedup  efficiency  imbalance
+         1    static  default    4339.95   33264.76  37579.86     1.03        1.03      1.000
+         2    guided     1024    2925.01   17679.20  20601.12     1.88        0.94      1.000
+         4   dynamic    16384    1630.82    8686.06  10311.75     3.75        0.94      1.000
+         6   dynamic    16384    1349.99    6083.08   7433.07     5.21        0.87      1.000
+8 (=cores)    guided     1024    1039.73    4786.43   5809.22     6.66        0.83      1.000
+     12 HT   dynamic    16384    1038.25    3844.30   4882.54     7.93        0.66      1.001
+     16 HT   dynamic    16384     918.94    3213.39   4136.71     9.36        0.58      1.001
+
+Speedup per schedule (best chunk in parentheses)
+   threads          static       dynamic          guided
+         1  1.03 (default)   1.02 (1024)    1.03 (16384)
+         2    1.88 (16384)  1.87 (16384)     1.88 (1024)
+         4    3.74 (16384)  3.75 (16384)  3.74 (default)
+         6    5.05 (16384)  5.21 (16384)       5.17 (64)
+8 (=cores)    6.17 (16384)  6.65 (16384)     6.66 (1024)
+     12 HT    7.44 (16384)  7.93 (16384)  7.84 (default)
+     16 HT     8.99 (1024)  9.36 (16384)     8.90 (1024)
+
+Imbalance (max/mean per-thread encode time) per schedule, at the best chunk
+   threads  static  dynamic  guided
+         1   1.000    1.000   1.000
+         2   1.004    1.000   1.000
+         4   1.005    1.000   1.004
+         6   1.031    1.000   1.000
+8 (=cores)   1.093    1.000   1.000
+     12 HT   1.125    1.001   1.000
+     16 HT   1.044    1.001   1.063
+
+load    : 11.10 11.19 8.70 (end)   date: 2026-11-22 18:56:57
+--- end of 2 OpenMP sweep   2026-11-22 18:56:57   load 11.10 11.19 8.70
+
+=== 2b OpenMP scratch A/B (static, default chunk)   2026-11-22 18:56:57   load 11.10 11.19 8.70
+host    : ws-2080ti-01   nproc: 16   physical cores: 8   date: 2026-11-22 18:56:57
+load    : 11.10 11.19 8.70 (start)
+binary  : bin/bpe_omp
+input   : data/wikitext-103/train.txt   algo: naive   pretok: par   scratch: on   runs: 5
+bpe_seq naive total median: 38779.52 ms
+threads 1  static  chunk 0      total 37898.040 ms  speedup  1.023  imbalance 1.000
+threads 8  static  chunk 0      total  6317.700 ms  speedup  6.138  imbalance 1.099
+threads 16 static  chunk 0      total  4379.640 ms  speedup  8.854  imbalance 1.074
+wrote /mnt/home/2026/shinewu/PP-BPE-project/results/m4_20261122_1641/omp_scratch_on.csv and /mnt/home/2026/shinewu/PP-BPE-project/results/m4_20261122_1641/omp_scratch_on_threads.csv
+/mnt/home/2026/shinewu/PP-BPE-project/results/m4_20261122_1641/omp_scratch_on.csv: bpe_seq naive total median = 38779.52 ms, physical cores = 8
+
+Best configuration per thread count
+   threads  schedule    chunk  pretok ms  encode ms  total ms  speedup  efficiency  imbalance
+         1    static  default    4358.83   33549.09  37898.04     1.02        1.02      1.000
+8 (=cores)    static  default    1036.80    5278.19   6317.70     6.14        0.77      1.099
+     16 HT    static  default     920.09    3477.27   4379.64     8.85        0.55      1.074
+
+Speedup per schedule (best chunk in parentheses)
+   threads          static
+         1  1.02 (default)
+8 (=cores)  6.14 (default)
+     16 HT  8.85 (default)
+
+Imbalance (max/mean per-thread encode time) per schedule, at the best chunk
+   threads  static
+         1   1.000
+8 (=cores)   1.099
+     16 HT   1.074
+
+load    : 7.59 4.37 5.76 (end)   date: 2026-11-22 19:06:52
+host    : ws-2080ti-01   nproc: 16   physical cores: 8   date: 2026-11-22 19:06:53
+load    : 7.59 4.37 5.76 (start)
+binary  : bin/bpe_omp
+input   : data/wikitext-103/train.txt   algo: naive   pretok: par   scratch: off   runs: 5
+bpe_seq naive total median: 38987.80 ms
+threads 1  static  chunk 0      total 38794.000 ms  speedup  1.005  imbalance 1.000
+threads 8  static  chunk 0      total  7002.230 ms  speedup  5.568  imbalance 1.112
+threads 16 static  chunk 0      total  4632.020 ms  speedup  8.417  imbalance 1.075
+wrote /mnt/home/2026/shinewu/PP-BPE-project/results/m4_20261122_1641/omp_scratch_off.csv and /mnt/home/2026/shinewu/PP-BPE-project/results/m4_20261122_1641/omp_scratch_off_threads.csv
+/mnt/home/2026/shinewu/PP-BPE-project/results/m4_20261122_1641/omp_scratch_off.csv: bpe_seq naive total median = 38987.80 ms, physical cores = 8
+
+Best configuration per thread count
+   threads  schedule    chunk  pretok ms  encode ms  total ms  speedup  efficiency  imbalance
+         1    static  default    4349.70   34447.23  38794.00     1.00        1.00      1.000
+8 (=cores)    static  default    1052.21    5938.38   7002.23     5.57        0.70      1.112
+     16 HT    static  default     917.08    3709.88   4632.02     8.42        0.53      1.075
+
+Speedup per schedule (best chunk in parentheses)
+   threads          static
+         1  1.00 (default)
+8 (=cores)  5.57 (default)
+     16 HT  8.42 (default)
+
+Imbalance (max/mean per-thread encode time) per schedule, at the best chunk
+   threads  static
+         1   1.000
+8 (=cores)   1.112
+     16 HT   1.075
+
+load    : 7.61 3.42 4.18 (end)   date: 2026-11-22 19:16:59
+--- end of 2b OpenMP scratch A/B   2026-11-22 19:16:59   load 7.61 3.42 4.18
+
+=== 2c OpenMP load balance on data/mixed   2026-11-22 19:16:59   load 7.61 3.42 4.18
+host    : ws-2080ti-01   nproc: 16   physical cores: 8   date: 2026-11-22 19:16:59
+load    : 7.61 3.42 4.18 (start)
+binary  : bin/bpe_omp
+input   : data/mixed/clustered.txt   algo: naive   pretok: par   scratch: on   runs: 3
+bpe_seq naive total median: 3550.83 ms
+threads 1  static  chunk 0      total  3577.170 ms  speedup  0.993  imbalance 1.000
+threads 1  static  chunk 64     total  3575.240 ms  speedup  0.993  imbalance 1.000
+threads 1  static  chunk 1024   total  3575.470 ms  speedup  0.993  imbalance 1.000
+threads 1  dynamic chunk 0      total  3558.910 ms  speedup  0.998  imbalance 1.000
+threads 1  dynamic chunk 64     total  3549.490 ms  speedup  1.000  imbalance 1.000
+threads 1  dynamic chunk 1024   total  3568.560 ms  speedup  0.995  imbalance 1.000
+threads 1  guided  chunk 0      total  3544.840 ms  speedup  1.002  imbalance 1.000
+threads 1  guided  chunk 64     total  3567.620 ms  speedup  0.995  imbalance 1.000
+threads 1  guided  chunk 1024   total  3552.230 ms  speedup  1.000  imbalance 1.000
+threads 4  static  chunk 0      total  3403.240 ms  speedup  1.043  imbalance 3.762
+threads 4  static  chunk 64     total   956.360 ms  speedup  3.713  imbalance 1.029
+threads 4  static  chunk 1024   total  1538.380 ms  speedup  2.308  imbalance 1.676
+threads 4  dynamic chunk 0      total   957.540 ms  speedup  3.708  imbalance 1.000
+threads 4  dynamic chunk 64     total   931.990 ms  speedup  3.810  imbalance 1.000
+threads 4  dynamic chunk 1024   total  1473.310 ms  speedup  2.410  imbalance 1.616
+threads 4  guided  chunk 0      total  3392.710 ms  speedup  1.047  imbalance 3.758
+threads 4  guided  chunk 64     total  3386.130 ms  speedup  1.049  imbalance 3.742
+threads 4  guided  chunk 1024   total  3368.580 ms  speedup  1.054  imbalance 3.741
+threads 8  static  chunk 0      total  3349.790 ms  speedup  1.060  imbalance 7.366
+threads 8  static  chunk 64     total   506.680 ms  speedup  7.008  imbalance 1.060
+threads 8  static  chunk 1024   total  1357.050 ms  speedup  2.617  imbalance 2.949
+threads 8  dynamic chunk 0      total   500.130 ms  speedup  7.100  imbalance 1.000
+threads 8  dynamic chunk 64     total   475.890 ms  speedup  7.461  imbalance 1.000
+threads 8  dynamic chunk 1024   total  1330.560 ms  speedup  2.669  imbalance 2.896
+threads 8  guided  chunk 0      total  3346.300 ms  speedup  1.061  imbalance 7.361
+threads 8  guided  chunk 64     total  3339.590 ms  speedup  1.063  imbalance 7.344
+threads 8  guided  chunk 1024   total  3342.070 ms  speedup  1.062  imbalance 7.377
+threads 16 static  chunk 0      total  3321.870 ms  speedup  1.069  imbalance 14.303
+threads 16 static  chunk 64     total   374.490 ms  speedup  9.482  imbalance 1.057
+threads 16 static  chunk 1024   total  1269.270 ms  speedup  2.798  imbalance 5.060
+threads 16 dynamic chunk 0      total   375.530 ms  speedup  9.456  imbalance 1.000
+threads 16 dynamic chunk 64     total   358.200 ms  speedup  9.913  imbalance 1.000
+threads 16 dynamic chunk 1024   total  1245.110 ms  speedup  2.852  imbalance 4.797
+threads 16 guided  chunk 0      total  3319.740 ms  speedup  1.070  imbalance 14.160
+threads 16 guided  chunk 64     total  3319.830 ms  speedup  1.070  imbalance 14.170
+threads 16 guided  chunk 1024   total  3314.870 ms  speedup  1.071  imbalance 14.126
+wrote /mnt/home/2026/shinewu/PP-BPE-project/results/m4_20261122_1641/omp_mixed/omp_clustered.csv and /mnt/home/2026/shinewu/PP-BPE-project/results/m4_20261122_1641/omp_mixed/omp_clustered_threads.csv
+/mnt/home/2026/shinewu/PP-BPE-project/results/m4_20261122_1641/omp_mixed/omp_clustered.csv: bpe_seq naive total median = 3550.83 ms, physical cores = 8
+
+Best configuration per thread count
+   threads  schedule    chunk  pretok ms  encode ms  total ms  speedup  efficiency  imbalance
+         1    guided  default      36.12    3508.49   3544.84     1.00        1.00      1.000
+         4   dynamic       64      31.53     896.31    931.99     3.81        0.95      1.000
+8 (=cores)   dynamic       64      21.57     454.32    475.89     7.46        0.93      1.000
+     16 HT   dynamic       64      19.10     338.39    358.20     9.91        0.62      1.000
+
+Speedup per schedule (best chunk in parentheses)
+   threads     static    dynamic          guided
+         1  0.99 (64)  1.00 (64)  1.00 (default)
+         4  3.71 (64)  3.81 (64)     1.05 (1024)
+8 (=cores)  7.01 (64)  7.46 (64)       1.06 (64)
+     16 HT  9.48 (64)  9.91 (64)     1.07 (1024)
+
+Imbalance (max/mean per-thread encode time) per schedule, at the best chunk
+   threads  static  dynamic  guided
+         1   1.000    1.000   1.000
+         4   1.029    1.000   3.741
+8 (=cores)   1.060    1.000   7.344
+     16 HT   1.057    1.000  14.126
+
+binary  : bin/bpe_omp
+input   : data/mixed/shuffled.txt   algo: naive   pretok: par   scratch: on   runs: 3
+bpe_seq naive total median: 3606.24 ms
+threads 1  static  chunk 0      total  3575.740 ms  speedup  1.009  imbalance 1.000
+threads 1  static  chunk 64     total  3592.700 ms  speedup  1.004  imbalance 1.000
+threads 1  static  chunk 1024   total  3605.000 ms  speedup  1.000  imbalance 1.000
+threads 1  dynamic chunk 0      total  3588.150 ms  speedup  1.005  imbalance 1.000
+threads 1  dynamic chunk 64     total  3580.610 ms  speedup  1.007  imbalance 1.000
+threads 1  dynamic chunk 1024   total  3586.500 ms  speedup  1.006  imbalance 1.000
+threads 1  guided  chunk 0      total  3577.640 ms  speedup  1.008  imbalance 1.000
+threads 1  guided  chunk 64     total  3576.420 ms  speedup  1.008  imbalance 1.000
+threads 1  guided  chunk 1024   total  3580.820 ms  speedup  1.007  imbalance 1.000
+threads 4  static  chunk 0      total   992.000 ms  speedup  3.635  imbalance 1.069
+threads 4  static  chunk 64     total  1007.450 ms  speedup  3.580  imbalance 1.068
+threads 4  static  chunk 1024   total   958.470 ms  speedup  3.762  imbalance 1.034
+threads 4  dynamic chunk 0      total   931.570 ms  speedup  3.871  imbalance 1.001
+threads 4  dynamic chunk 64     total   923.540 ms  speedup  3.905  imbalance 1.002
+threads 4  dynamic chunk 1024   total   929.960 ms  speedup  3.878  imbalance 1.004
+threads 4  guided  chunk 0      total   925.930 ms  speedup  3.895  imbalance 1.002
+threads 4  guided  chunk 64     total   921.110 ms  speedup  3.915  imbalance 1.001
+threads 4  guided  chunk 1024   total   931.060 ms  speedup  3.873  imbalance 1.005
+threads 8  static  chunk 0      total   508.040 ms  speedup  7.098  imbalance 1.081
+threads 8  static  chunk 64     total   512.600 ms  speedup  7.035  imbalance 1.092
+threads 8  static  chunk 1024   total   517.130 ms  speedup  6.974  imbalance 1.096
+threads 8  dynamic chunk 0      total   477.420 ms  speedup  7.554  imbalance 1.003
+threads 8  dynamic chunk 64     total   468.710 ms  speedup  7.694  imbalance 1.003
+threads 8  dynamic chunk 1024   total   475.560 ms  speedup  7.583  imbalance 1.009
+threads 8  guided  chunk 0      total   484.950 ms  speedup  7.436  imbalance 1.006
+threads 8  guided  chunk 64     total   469.520 ms  speedup  7.681  imbalance 1.002
+threads 8  guided  chunk 1024   total   475.380 ms  speedup  7.586  imbalance 1.012
+threads 16 static  chunk 0      total   393.430 ms  speedup  9.166  imbalance 1.141
+threads 16 static  chunk 64     total   408.580 ms  speedup  8.826  imbalance 1.159
+threads 16 static  chunk 1024   total   377.230 ms  speedup  9.560  imbalance 1.088
+threads 16 dynamic chunk 0      total   361.650 ms  speedup  9.972  imbalance 1.006
+threads 16 dynamic chunk 64     total   359.100 ms  speedup 10.042  imbalance 1.006
+threads 16 dynamic chunk 1024   total   360.540 ms  speedup 10.002  imbalance 1.015
+threads 16 guided  chunk 0      total   361.660 ms  speedup  9.971  imbalance 1.016
+threads 16 guided  chunk 64     total   360.350 ms  speedup 10.008  imbalance 1.016
+threads 16 guided  chunk 1024   total   361.950 ms  speedup  9.963  imbalance 1.016
+wrote /mnt/home/2026/shinewu/PP-BPE-project/results/m4_20261122_1641/omp_mixed/omp_shuffled.csv and /mnt/home/2026/shinewu/PP-BPE-project/results/m4_20261122_1641/omp_mixed/omp_shuffled_threads.csv
+/mnt/home/2026/shinewu/PP-BPE-project/results/m4_20261122_1641/omp_mixed/omp_shuffled.csv: bpe_seq naive total median = 3606.24 ms, physical cores = 8
+
+Best configuration per thread count
+   threads  schedule    chunk  pretok ms  encode ms  total ms  speedup  efficiency  imbalance
+         1    static  default      36.11    3539.98   3575.74     1.01        1.01      1.000
+         4    guided       64      26.39     895.48    921.11     3.92        0.98      1.001
+8 (=cores)   dynamic       64      17.77     450.94    468.71     7.69        0.96      1.003
+     16 HT   dynamic       64      18.07     341.94    359.10    10.04        0.63      1.006
+
+Speedup per schedule (best chunk in parentheses)
+   threads          static     dynamic      guided
+         1  1.01 (default)   1.01 (64)   1.01 (64)
+         4     3.76 (1024)   3.90 (64)   3.92 (64)
+8 (=cores)  7.10 (default)   7.69 (64)   7.68 (64)
+     16 HT     9.56 (1024)  10.04 (64)  10.01 (64)
+
+Imbalance (max/mean per-thread encode time) per schedule, at the best chunk
+   threads  static  dynamic  guided
+         1   1.000    1.000   1.000
+         4   1.034    1.002   1.001
+8 (=cores)   1.081    1.003   1.002
+     16 HT   1.088    1.006   1.016
+
+load    : 7.14 3.52 3.56 (end)   date: 2026-11-22 19:26:56
+--- end of 2c OpenMP load balance   2026-11-22 19:26:56   load 7.14 3.52 3.56
+
+=== 2d A/B: parallel pretokenize (seq vs par), guided, default chunk   2026-11-22 19:26:56   load 7.14 3.52 3.56
+host    : ws-2080ti-01   nproc: 16   physical cores: 8   date: 2026-11-22 19:26:56
+load    : 7.14 3.52 3.56 (start)
+binary  : bin/bpe_omp
+input   : data/wikitext-103/train.txt   algo: naive   pretok: seq   scratch: on   runs: 5
+bpe_seq naive total median: 38793.91 ms
+threads 1  guided  chunk 0      total 37804.930 ms  speedup  1.026  imbalance 1.000
+threads 8  guided  chunk 0      total  9141.020 ms  speedup  4.244  imbalance 1.000
+threads 16 guided  chunk 0      total  7867.360 ms  speedup  4.931  imbalance 1.072
+wrote /mnt/home/2026/shinewu/PP-BPE-project/results/m4_20261122_1641/omp_pretok_seq.csv and /mnt/home/2026/shinewu/PP-BPE-project/results/m4_20261122_1641/omp_pretok_seq_threads.csv
+/mnt/home/2026/shinewu/PP-BPE-project/results/m4_20261122_1641/omp_pretok_seq.csv: bpe_seq naive total median = 38793.91 ms, physical cores = 8
+
+Best configuration per thread count
+   threads  schedule    chunk  pretok ms  encode ms  total ms  speedup  efficiency  imbalance
+         1    guided  default    4346.12   33447.08  37804.93     1.03        1.03      1.000
+8 (=cores)    guided  default    4350.00    4791.02   9141.02     4.24        0.53      1.000
+     16 HT    guided  default    4330.59    3536.77   7867.36     4.93        0.31      1.072
+
+Speedup per schedule (best chunk in parentheses)
+   threads          guided
+         1  1.03 (default)
+8 (=cores)  4.24 (default)
+     16 HT  4.93 (default)
+
+Imbalance (max/mean per-thread encode time) per schedule, at the best chunk
+   threads  guided
+         1   1.000
+8 (=cores)   1.000
+     16 HT   1.072
+
+load    : 5.31 2.89 2.88 (end)   date: 2026-11-22 19:37:29
+host    : ws-2080ti-01   nproc: 16   physical cores: 8   date: 2026-11-22 19:37:29
+load    : 5.31 2.89 2.88 (start)
+binary  : bin/bpe_omp
+input   : data/wikitext-103/train.txt   algo: naive   pretok: par   scratch: on   runs: 5
+bpe_seq naive total median: 38783.76 ms
+threads 1  guided  chunk 0      total 37757.870 ms  speedup  1.027  imbalance 1.000
+threads 8  guided  chunk 0      total  5827.060 ms  speedup  6.656  imbalance 1.000
+threads 16 guided  chunk 0      total  4376.610 ms  speedup  8.862  imbalance 1.072
+wrote /mnt/home/2026/shinewu/PP-BPE-project/results/m4_20261122_1641/omp_pretok_par.csv and /mnt/home/2026/shinewu/PP-BPE-project/results/m4_20261122_1641/omp_pretok_par_threads.csv
+/mnt/home/2026/shinewu/PP-BPE-project/results/m4_20261122_1641/omp_pretok_par.csv: bpe_seq naive total median = 38783.76 ms, physical cores = 8
+
+Best configuration per thread count
+   threads  schedule    chunk  pretok ms  encode ms  total ms  speedup  efficiency  imbalance
+         1    guided  default    4339.38   33404.91  37757.87     1.03        1.03      1.000
+8 (=cores)    guided  default    1034.79    4781.92   5827.06     6.66        0.83      1.000
+     16 HT    guided  default     913.58    3473.55   4376.61     8.86        0.55      1.072
+
+Speedup per schedule (best chunk in parentheses)
+   threads          guided
+         1  1.03 (default)
+8 (=cores)  6.66 (default)
+     16 HT  8.86 (default)
+
+Imbalance (max/mean per-thread encode time) per schedule, at the best chunk
+   threads  guided
+         1   1.000
+8 (=cores)   1.000
+     16 HT   1.072
+
+load    : 8.01 3.48 2.78 (end)   date: 2026-11-22 19:47:21
+--- end of 2d A/B: parallel pretokenize   2026-11-22 19:47:21   load 8.01 3.48 2.78
+
+=== 2e A/B: zero-fill fix (6ccc487 build vs current), guided, default chunk, pretok par   2026-11-22 19:47:21   load 8.01 3.48 2.78
+host    : ws-2080ti-01   nproc: 16   physical cores: 8   date: 2026-11-22 19:47:21
+load    : 8.01 3.48 2.78 (start)
+binary  : bin/bpe_omp_m1
+input   : data/wikitext-103/train.txt   algo: naive   pretok: par   scratch: on   runs: 5
+bpe_seq naive total median: 38683.17 ms
+threads 1  guided  chunk 0      total 37467.040 ms  speedup  1.032  imbalance 1.000
+threads 8  guided  chunk 0      total  6527.220 ms  speedup  5.926  imbalance 1.000
+threads 16 guided  chunk 0      total  5059.360 ms  speedup  7.646  imbalance 1.068
+wrote /mnt/home/2026/shinewu/PP-BPE-project/results/m4_20261122_1641/omp_zerofill_before.csv and /mnt/home/2026/shinewu/PP-BPE-project/results/m4_20261122_1641/omp_zerofill_before_threads.csv
+/mnt/home/2026/shinewu/PP-BPE-project/results/m4_20261122_1641/omp_zerofill_before.csv: bpe_seq naive total median = 38683.17 ms, physical cores = 8
+
+Best configuration per thread count
+   threads  schedule    chunk  pretok ms  encode ms  total ms  speedup  efficiency  imbalance
+         1    guided  default    3997.11   33449.11  37467.04     1.03        1.03      1.000
+8 (=cores)    guided  default    1365.90    5146.86   6527.22     5.93        0.74      1.000
+     16 HT    guided  default    1238.45    3837.61   5059.36     7.65        0.48      1.068
+
+Speedup per schedule (best chunk in parentheses)
+   threads          guided
+         1  1.03 (default)
+8 (=cores)  5.93 (default)
+     16 HT  7.65 (default)
+
+Imbalance (max/mean per-thread encode time) per schedule, at the best chunk
+   threads  guided
+         1   1.000
+8 (=cores)   1.000
+     16 HT   1.068
+
+load    : 7.48 3.41 2.68 (end)   date: 2026-11-22 19:57:18
+host    : ws-2080ti-01   nproc: 16   physical cores: 8   date: 2026-11-22 19:57:18
+load    : 7.48 3.41 2.68 (start)
+binary  : bin/bpe_omp
+input   : data/wikitext-103/train.txt   algo: naive   pretok: par   scratch: on   runs: 5
+bpe_seq naive total median: 38823.31 ms
+threads 1  guided  chunk 0      total 37620.980 ms  speedup  1.032  imbalance 1.000
+threads 8  guided  chunk 0      total  5863.840 ms  speedup  6.621  imbalance 1.000
+threads 16 guided  chunk 0      total  4374.790 ms  speedup  8.874  imbalance 1.064
+wrote /mnt/home/2026/shinewu/PP-BPE-project/results/m4_20261122_1641/omp_zerofill_after.csv and /mnt/home/2026/shinewu/PP-BPE-project/results/m4_20261122_1641/omp_zerofill_after_threads.csv
+/mnt/home/2026/shinewu/PP-BPE-project/results/m4_20261122_1641/omp_zerofill_after.csv: bpe_seq naive total median = 38823.31 ms, physical cores = 8
+
+Best configuration per thread count
+   threads  schedule    chunk  pretok ms  encode ms  total ms  speedup  efficiency  imbalance
+         1    guided  default    4363.02   33257.96  37620.98     1.03        1.03      1.000
+8 (=cores)    guided  default    1035.78    4823.36   5863.84     6.62        0.83      1.000
+     16 HT    guided  default     912.98    3456.67   4374.79     8.87        0.56      1.064
+
+Speedup per schedule (best chunk in parentheses)
+   threads          guided
+         1  1.03 (default)
+8 (=cores)  6.62 (default)
+     16 HT  8.87 (default)
+
+Imbalance (max/mean per-thread encode time) per schedule, at the best chunk
+   threads  guided
+         1   1.000
+8 (=cores)   1.000
+     16 HT   1.064
+
+load    : 7.82 3.29 2.57 (end)   date: 2026-11-22 20:07:09
+--- end of 2e A/B: zero-fill fix   2026-11-22 20:07:09   load 7.82 3.29 2.57
+
+=== 3 CUDA   2026-11-22 20:07:09   load 7.82 3.29 2.57
+selftest   : 50000 hits + 50000 misses looked up on the GPU, 0 errors
+hash table : 131072 slots, 50000 entries, load 0.381, max probe 14, avg probes hit 1.311 / miss 1.807
+default,train.txt,5,884.060,405.690,1283.140,1529.240,30.080,214.360,71.400,0.000,118.750,153.360,0.090,3.920,6.470,52.140,8
+sort_length,train.txt,5,881.080,511.970,1393.050,1735.260,31.900,310.730,71.230,114.920,170.810,88.090,0.090,3.940,6.470,52.070,8
+pageable,train.txt,5,892.310,559.200,1464.460,1465.120,0.000,0.690,69.950,0.000,128.700,138.050,0.090,3.930,6.450,211.550,8
+block_per_word,train.txt,5,893.680,7569.640,8464.260,8710.090,31.210,215.120,757.340,0.000,283.880,2.490,6476.200,3.950,6.470,52.230,102811540
+threshold_16,clustered.txt,20,18.765,38.565,57.255,61.255,0.710,3.225,0.530,0.000,1.110,1.225,34.860,0.050,0.180,0.610,5294
+threshold_32,clustered.txt,20,20.660,38.640,58.030,62.575,0.720,3.285,0.525,0.000,1.120,1.215,33.560,0.050,0.180,0.610,5003
+threshold_64,clustered.txt,20,24.415,39.640,63.830,68.180,0.745,3.405,2.015,0.000,1.110,1.250,34.895,0.050,0.180,0.610,5000
+threshold_16,shuffled.txt,20,16.520,39.020,55.280,59.265,0.720,3.215,0.515,0.000,1.110,1.260,35.355,0.050,0.120,0.610,5294
+threshold_32,shuffled.txt,20,16.055,39.025,54.985,59.075,0.750,3.210,0.520,0.000,1.110,1.330,35.265,0.050,0.120,0.610,5003
+threshold_64,shuffled.txt,20,16.230,39.135,55.405,59.820,0.720,3.215,0.520,0.000,1.110,1.350,35.330,0.050,0.120,0.610,5000
+100,1040670,5,65078.710,0.062,0.316,1811962
+1000,104067,5,8973.410,0.084,0.333,13141062
+10000,10407,5,1403.160,0.122,0.392,84038983
+100000,1041,5,514.020,0.410,0.671,229407688
+1000000,105,5,422.150,3.454,3.688,279332323
+10000000,11,5,409.830,33.577,34.116,287729400
+0,1,5,398.180,326.883,326.883,296147823
+--- end of 3 CUDA   2026-11-22 20:24:29   load 4.31 2.65 2.28
+
+=== 4 input size: CPU vs GPU   2026-11-22 20:24:29   load 4.31 2.65 2.28
+757,137,seq,20,0.010,0.080,0.080,0.080
+757,137,omp8,20,0.620,0.050,0.680,0.680
+757,137,omp16,20,1.220,0.050,1.270,1.270
+757,137,cuda,20,1.345,0.200,1.555,2.410
+8636,1579,seq,20,0.050,0.615,0.665,0.665
+8636,1579,omp8,20,0.635,0.290,0.930,0.930
+8636,1579,omp16,20,1.215,0.210,1.430,1.430
+8636,1579,cuda,20,1.405,0.230,1.625,2.575
+99738,19160,seq,20,0.585,6.320,6.900,6.900
+99738,19160,omp8,20,1.060,2.885,3.920,3.920
+99738,19160,omp16,20,1.480,1.880,3.355,3.355
+99738,19160,cuda,20,1.630,0.260,1.890,2.845
+999813,191286,seq,20,7.485,62.960,70.600,70.600
+999813,191286,omp8,20,4.875,19.150,23.950,23.950
+999813,191286,omp16,20,4.990,14.610,19.830,19.830
+999813,191286,cuda,20,4.830,0.870,5.705,6.850
+9999798,1931044,seq,20,75.910,634.025,709.810,709.810
+9999798,1931044,omp8,20,31.375,90.580,123.060,123.060
+9999798,1931044,omp16,20,29.355,67.135,96.975,96.975
+9999798,1931044,cuda,20,27.525,7.675,35.185,42.215
+99999213,19288699,seq,20,871.205,6382.560,7271.395,7271.395
+99999213,19288699,omp8,20,219.895,873.410,1092.550,1092.550
+99999213,19288699,omp16,20,194.085,665.330,860.535,860.535
+99999213,19288699,cuda,20,185.950,73.610,259.795,307.065
+539295549,104066999,seq,5,4352.820,34419.270,38764.580,38764.580
+539295549,104066999,omp8,5,1051.770,4810.950,5848.670,5848.670
+539295549,104066999,omp16,5,921.230,3263.650,4200.370,4200.370
+539295549,104066999,cuda,5,878.330,396.950,1274.640,1521.560
+--- end of 4 input size   2026-11-22 20:37:10   load 5.42 3.40 2.63
+
+done: /mnt/home/2026/shinewu/PP-BPE-project/results/m4_20261122_1641   2026-11-22 20:37:10
+run_m4.sh exit code: 0
+after: 2026-11-22 20:37:10
+uptime:  20:37:10 up 90 days,  9:11, 14 users,  load average: 5.42, 3.40, 2.63
+who | wc -l: 1
+gpu: util 44%, compute apps 0, 9 MiB used
+worktree: /mnt/home/2026/shinewu/PP-BPE-m4
+git rev-parse HEAD: 4c58e7136b1452856053e291aed5cc1cbd797ade
+git status --porcelain:
+  (end of git status)
+wrote /mnt/home/2026/shinewu/PP-BPE-project/docs/results.md (15 factors)

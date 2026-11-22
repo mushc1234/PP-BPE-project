@@ -1,0 +1,4 @@
+threads,schedule,chunk,pretok_ms,encode_ms,total_ms,imbalance,speedup,efficiency,seq_total_ms
+1,guided,0,4339.380,33404.910,37757.870,1.000,1.027,1.027,38783.76
+8,guided,0,1034.790,4781.920,5827.060,1.000,6.656,0.832,38783.76
+16,guided,0,913.580,3473.550,4376.610,1.072,8.862,0.554,38783.76

@@ -1,0 +1,16 @@
+selftest   : 50000 hits + 50000 misses looked up on the GPU, 0 errors
+algorithm  : cuda (NVIDIA GeForce RTX 2080 Ti, sm_75)
+pretok mode: par, 16 CPU threads
+long words : > 64 bytes -> block kernel; sort: none; host memory: pinned
+hash table : 131072 slots, 50000 entries, load 0.381, max probe 14, avg probes hit 1.311 / miss 1.807
+bytes      : 539295549
+words      : 104066999  (short 104066991, long 8)
+tokens     : 117920140
+long rounds: 188  (a == b: 1)
+batches    : 1 x 104066999 words; per-batch GPU time (H2D+kernels+D2H) median 328.194 ms, max 328.194 ms
+pretokenize: 874.66 ms
+encode     : 400.00 ms
+total      : 1274.66 ms  (92511411 tokens/s)
+stage gpu  : pack 71.80 | sort 0.00 | h2d 118.69 | k_short 147.40 | k_long 0.09 | scan 3.92 | compact 6.46 | d2h 51.64 ms
+setup      : context 232.70 | table 3.64 | pin 30.75 | alloc 214.55 ms
+end-to-end : 1519.96 ms  (total + pin + alloc; context and table excluded)

@@ -1,0 +1,35 @@
+algorithm  : heap
+bytes      : 539295549
+words      : 104066999
+tokens     : 117920140
+pretokenize: 4325.04 ms
+encode     : 52827.51 ms
+total      : 57152.55 ms  (2063252 tokens/s)
+algorithm  : heap
+bytes      : 539295549
+words      : 104066999
+tokens     : 117920140
+pretokenize: 4314.06 ms
+encode     : 52983.29 ms
+total      : 57297.35 ms  (2058038 tokens/s)
+algorithm  : heap
+bytes      : 539295549
+words      : 104066999
+tokens     : 117920140
+pretokenize: 4322.49 ms
+encode     : 52908.81 ms
+total      : 57231.31 ms  (2060413 tokens/s)
+algorithm  : heap
+bytes      : 539295549
+words      : 104066999
+tokens     : 117920140
+pretokenize: 4317.13 ms
+encode     : 52899.69 ms
+total      : 57216.83 ms  (2060935 tokens/s)
+algorithm  : heap
+bytes      : 539295549
+words      : 104066999
+tokens     : 117920140
+pretokenize: 4305.70 ms
+encode     : 52677.82 ms
+total      : 56983.51 ms  (2069373 tokens/s)

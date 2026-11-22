@@ -1,0 +1,5 @@
+input,algo,runs,pretok_ms,encode_ms,total_ms
+test,naive,20,8.930,80.440,89.380
+test,heap,20,8.985,123.940,132.850
+train,naive,5,4311.160,34463.860,38755.310
+train,heap,5,4317.130,52899.690,57216.830
