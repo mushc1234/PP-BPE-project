@@ -41,6 +41,11 @@ public:
     // Same result as encode_word, but O(n log n): linked list + min-heap of candidate pairs.
     void encode_word_heap(const char *data, size_t len, std::vector<int32_t> &out) const;
 
+    // Same result as encode_word, but uses a caller-owned `scratch` buffer instead of allocating
+    // a new vector for every word (OpenMP version; implemented in src/bpe_omp.cpp).
+    void encode_word_scratch(const char *data, size_t len, std::vector<int32_t> &scratch,
+                             std::vector<int32_t> &out) const;
+
     // Convenience: pretokenize + encode every word. This is the sequential baseline.
     std::vector<int32_t> encode(const std::string &text) const;
 
