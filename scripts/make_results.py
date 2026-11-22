@@ -12,6 +12,7 @@ A run made with `run_m4.sh -q` is marked as a trial run (試跑) everywhere.
 """
 import argparse
 import csv
+import os
 import re
 from pathlib import Path
 
@@ -119,6 +120,9 @@ def main():
     ap.add_argument("-o", "--out", default="docs/results.md")
     args = ap.parse_args()
     d = Path(args.run_dir)
+    # Paths shown in the document are relative to the repo that holds the output (docs/..).
+    repo_root = Path(args.out).resolve().parent.parent
+    shown = os.path.relpath(d.resolve(), repo_root)
 
     system = (d / "system.txt").read_text() if (d / "system.txt").exists() else ""
     quick = "quick: 1" in system
@@ -165,7 +169,7 @@ def main():
     w = L.append
     trial = "（**試跑**：quick 模式，輸入是 WikiText test，每項只量 1 次，數字只用來檢查格式）" if quick else ""
     w(f"# 結果{'（試跑）' if quick else ''}\n")
-    w(f"由 `scripts/make_results.py {args.run_dir}` 產生，不要手改。{trial}\n")
+    w(f"由 `python3 scripts/make_results.py {shown}` 產生，不要手改。{trial}\n")
 
     # ------------------------------------------------------------ 1. comparison table
     w(f"## 1. 結果對照表（{main_name}）\n")
@@ -310,15 +314,22 @@ def main():
     # pinned
     pg = first(cuda, variant="pageable")
     if cu and pg:
-        item("Pinned vs pageable host memory",
-             "傳輸：" + verdict((pg["h2d_ms"] or 0) + (pg["d2h_ms"] or 0), (cu["h2d_ms"] or 0) + (cu["d2h_ms"] or 0), "pinned 較快", "pinned 較慢")
-             + "；end-to-end：" + verdict(pg["end_to_end_ms"], cu["end_to_end_ms"], "pinned 較快", "pinned 較慢").replace("（**本次量測和預期相反**）", ""),
-             f"H2D {ms(pg['h2d_ms'])} → {ms(cu['h2d_ms'])} ms，D2H {ms(pg['d2h_ms'])} → {ms(cu['d2h_ms'])} ms；"
-             f"pin＋配置 {ms((pg['pin_ms'] or 0) + (pg['alloc_ms'] or 0))} → {ms((cu['pin_ms'] or 0) + (cu['alloc_ms'] or 0))} ms；"
-             f"end-to-end {ms(pg['end_to_end_ms'])}（pageable）vs {ms(cu['end_to_end_ms'])} ms（pinned）",
+        once_pg = pg["end_to_end_ms"]
+        once_cu = cu["end_to_end_ms"]
+        xfer_pg = (pg["h2d_ms"] or 0) + (pg["d2h_ms"] or 0)
+        xfer_cu = (cu["h2d_ms"] or 0) + (cu["d2h_ms"] or 0)
+        item("Pinned vs pageable host memory", "看情境：只跑一次時 "
+             + verdict(once_pg, once_cu, "pinned 較快", "pinned 較慢").replace("（**本次量測和預期相反**）", "")
+             + "；重複處理多個輸入時 " + verdict(xfer_pg, xfer_cu, "pinned 較快", "pinned 較慢").replace("（**本次量測和預期相反**）", ""),
+             f"(a) **只跑一次**（含一次性的 pin＋配置）：end-to-end pageable {ms(once_pg)} ms vs pinned {ms(once_cu)} ms；"
+             f"pin＋配置 {ms((pg['pin_ms'] or 0) + (pg['alloc_ms'] or 0))} → {ms((cu['pin_ms'] or 0) + (cu['alloc_ms'] or 0))} ms。"
+             f"(b) **重複跑**（buffer 已配置好、可重用，只剩傳輸）：H2D {ms(pg['h2d_ms'])} → {ms(cu['h2d_ms'])} ms，"
+             f"D2H {ms(pg['d2h_ms'])} → {ms(cu['d2h_ms'])} ms，每次省 {ms(xfer_pg - xfer_cu)} ms",
              "pageable 記憶體要先經過 driver 的 staging buffer（多一次 CPU 複製），D2H 寫到還沒被碰過的 malloc 頁面還要 page fault；"
-             "pinned 可以直接 DMA。但 `cudaMallocHost`／`cudaHostRegister` 本身很貴，只跑一次時不一定划算；"
-             "重複處理多個輸入（buffer 重用）時 pinned 才會贏。", "已查證")
+             "pinned 可以直接 DMA。但 `cudaMallocHost`／`cudaHostRegister` 本身很貴：只跑一次時這個成本可能大於省下的傳輸時間；"
+             "重複處理多個輸入時配置只做一次，每次都省下傳輸時間，pinned 才划算。",
+             "(a) 已查證；(b) 推斷——用單次執行的 H2D／D2H 代表重複執行，沒有實際量多個輸入連續處理；"
+             "重複執行時 pageable 的頁面已經碰過，D2H 的 page fault 會少一些")
     # offsets vs span
     if cu and words and nbytes and cu.get("h2d_ms"):
         bw = (nbytes + 4 * (words + 1)) / (cu["h2d_ms"] / 1000)  # bytes/s
@@ -394,7 +405,7 @@ def main():
     w("### F. 輸入大小（size.csv）\n")
     w(csv_table(size))
     w("### G. 原始輸出\n")
-    w(f"每個量測的完整程式輸出在 `{args.run_dir}/raw/`，完整的執行紀錄在 `{args.run_dir}/run.log`。\n")
+    w(f"每個量測的完整程式輸出在 `{shown}/raw/`，完整的執行紀錄在 `{shown}/run.log`，開跑前後的狀況在 `{shown}/conditions.txt`。\n")
 
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text("\n".join(L))
