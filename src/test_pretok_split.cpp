@@ -20,7 +20,8 @@
 #include "bpe.hpp"
 #include "pretok_par.hpp"
 
-static bool same_spans(const std::vector<Span> &a, const std::vector<Span> &b, size_t *first_diff)
+template <class A, class B>
+static bool same_spans(const A &a, const B &b, size_t *first_diff)
 {
     size_t n = std::min(a.size(), b.size());
     for (size_t i = 0; i < n; i++)

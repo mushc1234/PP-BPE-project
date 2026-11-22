@@ -31,8 +31,11 @@ bool is_safe_cut(const std::string &text, size_t b)
     return prev < 0x80 && !ascii_space(prev) && ascii_space(cur);
 }
 
-std::vector<Span> pretokenize_parallel(const std::string &text, int nchunks, std::vector<size_t> *cuts_out)
+SpanVec pretokenize_parallel(const std::string &text, int nchunks, std::vector<size_t> *cuts_out,
+                                       PretokTimes *times)
 {
+    PretokTimes tm;
+    double t0 = omp_get_wtime();
     const size_t n = text.size();
     nchunks = std::max(1, nchunks);
 
@@ -52,28 +55,53 @@ std::vector<Span> pretokenize_parallel(const std::string &text, int nchunks, std
     const int P = int(bounds.size()) - 1;
     if (cuts_out)
         cuts_out->assign(bounds.begin() + 1, bounds.end() - 1);
+    tm.cut_ms = (omp_get_wtime() - t0) * 1000;
     if (P == 1)
-        return Tokenizer::pretokenize(text);
+    {
+        t0 = omp_get_wtime();
+        const auto v = Tokenizer::pretokenize(text);
+        SpanVec r(v.begin(), v.end());
+        tm.scan_ms = tm.parallel_ms = (omp_get_wtime() - t0) * 1000;
+        if (times)
+            *times = tm;
+        return r;
+    }
 
     // 2. Pre-tokenize each piece independently. pretokenize() takes a std::string, so each piece
     //    is copied once (counted in the pretokenize time).
     std::vector<std::vector<Span>> parts(P);
+    std::vector<double> copy_ms(P), scan_ms(P);
+    t0 = omp_get_wtime();
 #pragma omp parallel for schedule(static, 1) num_threads(P)
     for (int p = 0; p < P; p++)
     {
         const size_t lo = bounds[p];
-        parts[p] = Tokenizer::pretokenize(text.substr(lo, bounds[p + 1] - lo));
+        double a = omp_get_wtime();
+        const std::string piece = text.substr(lo, bounds[p + 1] - lo);
+        double b = omp_get_wtime();
+        parts[p] = Tokenizer::pretokenize(piece);
         for (Span &s : parts[p])
             s.offset += lo; // 3. back to positions in the whole text
+        copy_ms[p] = (b - a) * 1000;
+        scan_ms[p] = (omp_get_wtime() - b) * 1000;
     }
+    tm.parallel_ms = (omp_get_wtime() - t0) * 1000;
+    tm.copy_ms = *std::max_element(copy_ms.begin(), copy_ms.end());
+    tm.scan_ms = *std::max_element(scan_ms.begin(), scan_ms.end());
 
     // 4. Concatenate in order: positions from a prefix sum of the part sizes, then parallel copy.
     std::vector<size_t> start(P + 1, 0);
     for (int p = 0; p < P; p++)
         start[p + 1] = start[p] + parts[p].size();
-    std::vector<Span> out(start[P]);
+    t0 = omp_get_wtime();
+    SpanVec out(start[P]); // not zero-filled; first touched by the parallel copy below
+    tm.alloc_ms = (omp_get_wtime() - t0) * 1000;
+    t0 = omp_get_wtime();
 #pragma omp parallel for schedule(static, 1) num_threads(P)
     for (int p = 0; p < P; p++)
         std::copy(parts[p].begin(), parts[p].end(), out.begin() + start[p]);
+    tm.concat_ms = (omp_get_wtime() - t0) * 1000;
+    if (times)
+        *times = tm;
     return out;
 }

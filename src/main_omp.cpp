@@ -18,7 +18,7 @@
 //   3. parallel for over words (static): copy each word's tokens from its thread buffer to its
 //      final position.
 //   This keeps the output order independent of the schedule, so --schedule / --chunk change only
-//   how the words are distributed, which is exactly what the experiment measures (REVIEW.md D19).
+//   how the words are distributed, which is exactly what the experiment measures (REVIEW.md D20).
 #include <omp.h>
 
 #include <algorithm>
@@ -33,6 +33,7 @@
 #include <vector>
 
 #include "bpe.hpp"
+#include "default_init.hpp"
 #include "pretok_par.hpp"
 
 using Clock = std::chrono::steady_clock;
@@ -52,7 +53,7 @@ static void usage(const char *prog)
 // In-place exclusive prefix sum of a[0..n-1]; a[n] receives the total. Parallel two-pass scan:
 // each thread sums its contiguous block, the block sums are scanned sequentially (T values),
 // then each thread rescans its block starting from its offset.
-static void exclusive_scan(std::vector<uint32_t> &a, size_t n)
+static void exclusive_scan(UninitVec<uint32_t> &a, size_t n)
 {
     const int T = omp_get_max_threads();
     std::vector<uint64_t> block_sum(T + 1, 0);
@@ -141,23 +142,36 @@ int main(int argc, char **argv)
 
         // ---------------- pretokenize ----------------
         auto t0 = Clock::now();
-        std::vector<Span> words =
-            pretok == "par" ? pretokenize_parallel(text, threads) : Tokenizer::pretokenize(text);
+        PretokTimes ptm;
+        // With one thread "par" is the same as "seq" (one piece), so call the sequential function
+        // directly instead of copying its result into a SpanVec.
+        std::vector<Span> words_seq;
+        SpanVec words_par;
+        if (pretok == "par" && threads > 1)
+            words_par = pretokenize_parallel(text, threads, nullptr, &ptm);
+        else
+            words_seq = Tokenizer::pretokenize(text);
+        const Span *words = words_par.empty() ? words_seq.data() : words_par.data();
+        const size_t n_words = words_par.empty() ? words_seq.size() : words_par.size();
         double t_pre = ms_since(t0);
 
         // ---------------- encode ----------------
         const int algo_id = algo == "heap" ? 2 : (scratch == "on" ? 0 : 1); // 0 naive+scratch, 1 naive, 2 heap
-        const size_t n_words = words.size();
         std::vector<double> thread_ms(threads, 0.0);
         std::vector<size_t> thread_words(threads, 0);
-        std::vector<int32_t> ids;
+        UninitVec<int32_t> ids; // not zero-filled: every element is written by the parallel copy
 
         t0 = Clock::now();
+        double e_alloc = 0, e_phase1 = 0, e_scan = 0, e_copy = 0; // encode stages (D24)
+        auto ts0 = Clock::now();
 
         std::vector<std::vector<int32_t>> tbuf(threads); // per-thread token buffer
-        std::vector<uint32_t> cnt(n_words + 1);          // tokens per word -> later: output position
-        std::vector<uint32_t> off(n_words);              // start of word i in its thread's buffer
-        std::vector<uint8_t> owner(n_words);             // thread that encoded word i
+        // Not zero-filled (D24): phase 1 writes every index, so the pages are first touched in parallel.
+        UninitVec<uint32_t> cnt(n_words + 1);            // tokens per word -> later: output position
+        UninitVec<uint32_t> off(n_words);                // start of word i in its thread's buffer
+        UninitVec<uint8_t> owner(n_words);               // thread that encoded word i
+        e_alloc = ms_since(ts0);
+        ts0 = Clock::now();
 
 #pragma omp parallel
         {
@@ -194,7 +208,11 @@ int main(int argc, char **argv)
             if (tbuf[t].size() > std::numeric_limits<uint32_t>::max())
                 throw std::runtime_error("thread buffer larger than 2^32 tokens");
 
+        e_phase1 = ms_since(ts0);
+        ts0 = Clock::now();
         exclusive_scan(cnt, n_words); // cnt[i] = output position of word i, cnt[n] = total
+        e_scan = ms_since(ts0);
+        ts0 = Clock::now();
         ids.resize(cnt[n_words]);
 
 #pragma omp parallel for schedule(static)
@@ -204,6 +222,7 @@ int main(int argc, char **argv)
             std::copy(src, src + (cnt[i + 1] - cnt[i]), ids.data() + cnt[i]);
         }
 
+        e_copy = ms_since(ts0); // includes ids.resize (zero-fill)
         double t_enc = ms_since(t0);
 
         // ---------------- report ----------------
@@ -228,6 +247,13 @@ int main(int argc, char **argv)
         std::printf("pretokenize: %.2f ms\n", t_pre);
         std::printf("encode     : %.2f ms\n", t_enc);
         std::printf("total      : %.2f ms  (%.0f tokens/s)\n", total, ids.size() / (total / 1000.0));
+
+        // Stage breakdown. Keys do not start with "pretokenize"/"encode"/"total", so bench.sh ignores them.
+        if (!words_par.empty())
+            std::printf("stage pretok: cut %.2f | parallel %.2f (max piece: copy %.2f, scan %.2f) | alloc %.2f | concat %.2f ms\n",
+                        ptm.cut_ms, ptm.parallel_ms, ptm.copy_ms, ptm.scan_ms, ptm.alloc_ms, ptm.concat_ms);
+        std::printf("stage encode: alloc %.2f | phase1 %.2f | scan %.2f | resize+copy %.2f ms\n",
+                    e_alloc, e_phase1, e_scan, e_copy);
 
         // Per-thread lines use the prefix "thread" so bench.sh does not mistake them for timing keys.
         double sum_ms = 0, max_ms = 0;
