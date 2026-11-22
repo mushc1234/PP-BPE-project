@@ -1,0 +1,580 @@
+algorithm  : naive (scratch)
+threads    : 16
+schedule   : guided (requested guided, chunk 1)
+pretok mode: par
+bytes      : 19144
+words      : 3514
+tokens     : 3985
+pretokenize: 1.15 ms
+encode     : 0.41 ms
+total      : 1.56 ms  (2555046 tokens/s)
+stage pretok: cut 0.00 | parallel 1.13 (max piece: copy 0.80, scan 0.05) | alloc 0.00 | concat 0.01 ms
+stage encode: alloc 0.00 | phase1 0.39 | scan 0.01 | resize+copy 0.01 ms
+thread 0   :       0.37 ms           513 words
+thread 1   :       0.37 ms           184 words
+thread 2   :       0.37 ms           161 words
+thread 3   :       0.37 ms           185 words
+thread 4   :       0.37 ms           169 words
+thread 5   :       0.37 ms           173 words
+thread 6   :       0.37 ms           181 words
+thread 7   :       0.37 ms           196 words
+thread 8   :       0.37 ms           519 words
+thread 9   :       0.37 ms           170 words
+thread 10  :       0.37 ms           181 words
+thread 11  :       0.37 ms           190 words
+thread 12  :       0.37 ms           172 words
+thread 13  :       0.37 ms           154 words
+thread 14  :       0.37 ms           173 words
+thread 15  :       0.39 ms           193 words
+imbalance  : 1.030 (max/mean thread encode time)
+algorithm  : naive (scratch)
+threads    : 16
+schedule   : guided (requested guided, chunk 1)
+pretok mode: par
+bytes      : 19144
+words      : 3514
+tokens     : 3985
+pretokenize: 1.29 ms
+encode     : 0.42 ms
+total      : 1.71 ms  (2330938 tokens/s)
+stage pretok: cut 0.00 | parallel 1.27 (max piece: copy 0.84, scan 0.05) | alloc 0.00 | concat 0.01 ms
+stage encode: alloc 0.00 | phase1 0.40 | scan 0.01 | resize+copy 0.01 ms
+thread 0   :       0.38 ms           500 words
+thread 1   :       0.38 ms           179 words
+thread 2   :       0.38 ms           186 words
+thread 3   :       0.38 ms           172 words
+thread 4   :       0.38 ms           188 words
+thread 5   :       0.38 ms           184 words
+thread 6   :       0.38 ms           188 words
+thread 7   :       0.38 ms           175 words
+thread 8   :       0.38 ms           161 words
+thread 9   :       0.38 ms           182 words
+thread 10  :       0.38 ms           165 words
+thread 11  :       0.38 ms           206 words
+thread 12  :       0.38 ms           189 words
+thread 13  :       0.38 ms           164 words
+thread 14  :       0.40 ms           193 words
+thread 15  :       0.38 ms           482 words
+imbalance  : 1.042 (max/mean thread encode time)
+algorithm  : naive (scratch)
+threads    : 16
+schedule   : guided (requested guided, chunk 1)
+pretok mode: par
+bytes      : 19144
+words      : 3514
+tokens     : 3985
+pretokenize: 1.14 ms
+encode     : 0.39 ms
+total      : 1.53 ms  (2608061 tokens/s)
+stage pretok: cut 0.00 | parallel 1.12 (max piece: copy 0.77, scan 0.08) | alloc 0.00 | concat 0.01 ms
+stage encode: alloc 0.00 | phase1 0.37 | scan 0.01 | resize+copy 0.01 ms
+thread 0   :       0.36 ms           505 words
+thread 1   :       0.37 ms           193 words
+thread 2   :       0.36 ms           209 words
+thread 3   :       0.36 ms           183 words
+thread 4   :       0.36 ms           182 words
+thread 5   :       0.36 ms           172 words
+thread 6   :       0.36 ms           169 words
+thread 7   :       0.36 ms           192 words
+thread 8   :       0.36 ms           488 words
+thread 9   :       0.36 ms           181 words
+thread 10  :       0.36 ms           161 words
+thread 11  :       0.36 ms           167 words
+thread 12  :       0.36 ms           163 words
+thread 13  :       0.36 ms           181 words
+thread 14  :       0.36 ms           179 words
+thread 15  :       0.36 ms           189 words
+imbalance  : 1.026 (max/mean thread encode time)
+algorithm  : naive (scratch)
+threads    : 16
+schedule   : guided (requested guided, chunk 1)
+pretok mode: par
+bytes      : 19144
+words      : 3514
+tokens     : 3985
+pretokenize: 1.06 ms
+encode     : 0.41 ms
+total      : 1.48 ms  (2701437 tokens/s)
+stage pretok: cut 0.00 | parallel 1.05 (max piece: copy 0.69, scan 0.05) | alloc 0.00 | concat 0.01 ms
+stage encode: alloc 0.00 | phase1 0.39 | scan 0.01 | resize+copy 0.01 ms
+thread 0   :       0.37 ms           513 words
+thread 1   :       0.37 ms           178 words
+thread 2   :       0.37 ms           182 words
+thread 3   :       0.37 ms           207 words
+thread 4   :       0.37 ms           168 words
+thread 5   :       0.37 ms           180 words
+thread 6   :       0.37 ms           180 words
+thread 7   :       0.37 ms           168 words
+thread 8   :       0.37 ms           509 words
+thread 9   :       0.37 ms           172 words
+thread 10  :       0.37 ms           173 words
+thread 11  :       0.37 ms           189 words
+thread 12  :       0.37 ms           168 words
+thread 13  :       0.39 ms           160 words
+thread 14  :       0.38 ms           193 words
+thread 15  :       0.37 ms           174 words
+imbalance  : 1.046 (max/mean thread encode time)
+algorithm  : naive (scratch)
+threads    : 16
+schedule   : guided (requested guided, chunk 1)
+pretok mode: par
+bytes      : 19144
+words      : 3514
+tokens     : 3985
+pretokenize: 13.75 ms
+encode     : 23.99 ms
+total      : 37.74 ms  (105579 tokens/s)
+stage pretok: cut 0.00 | parallel 4.81 (max piece: copy 4.47, scan 0.06) | alloc 0.00 | concat 8.93 ms
+stage encode: alloc 0.00 | phase1 5.99 | scan 12.00 | resize+copy 6.00 ms
+thread 0   :       0.37 ms           505 words
+thread 1   :       0.37 ms           196 words
+thread 2   :       0.37 ms           191 words
+thread 3   :       0.37 ms           184 words
+thread 4   :       0.37 ms           257 words
+thread 5   :       0.37 ms           171 words
+thread 6   :       0.37 ms           181 words
+thread 7   :       0.37 ms           166 words
+thread 8   :       0.37 ms           169 words
+thread 9   :       0.37 ms           566 words
+thread 10  :       0.37 ms           191 words
+thread 11  :       0.00 ms             0 words
+thread 12  :       0.37 ms           178 words
+thread 13  :       0.37 ms           190 words
+thread 14  :       0.37 ms           193 words
+thread 15  :       0.37 ms           176 words
+imbalance  : 1.069 (max/mean thread encode time)
+algorithm  : naive (scratch)
+threads    : 16
+schedule   : guided (requested guided, chunk 1)
+pretok mode: par
+bytes      : 19144
+words      : 3514
+tokens     : 3985
+pretokenize: 1.05 ms
+encode     : 0.30 ms
+total      : 1.35 ms  (2951804 tokens/s)
+stage pretok: cut 0.00 | parallel 1.04 (max piece: copy 0.72, scan 0.04) | alloc 0.00 | concat 0.00 ms
+stage encode: alloc 0.00 | phase1 0.28 | scan 0.01 | resize+copy 0.01 ms
+thread 0   :       0.28 ms           408 words
+thread 1   :       0.28 ms           201 words
+thread 2   :       0.28 ms           288 words
+thread 3   :       0.28 ms           147 words
+thread 4   :       0.28 ms           188 words
+thread 5   :       0.28 ms           176 words
+thread 6   :       0.28 ms           195 words
+thread 7   :       0.28 ms           179 words
+thread 8   :       0.28 ms           389 words
+thread 9   :       0.28 ms           219 words
+thread 10  :       0.28 ms           282 words
+thread 11  :       0.28 ms           126 words
+thread 12  :       0.28 ms           166 words
+thread 13  :       0.28 ms           184 words
+thread 14  :       0.28 ms           190 words
+thread 15  :       0.28 ms           176 words
+imbalance  : 1.014 (max/mean thread encode time)
+algorithm  : naive (scratch)
+threads    : 16
+schedule   : guided (requested guided, chunk 1)
+pretok mode: par
+bytes      : 19144
+words      : 3514
+tokens     : 3985
+pretokenize: 1.00 ms
+encode     : 0.40 ms
+total      : 1.41 ms  (2829355 tokens/s)
+stage pretok: cut 0.00 | parallel 0.99 (max piece: copy 0.63, scan 0.05) | alloc 0.00 | concat 0.01 ms
+stage encode: alloc 0.00 | phase1 0.38 | scan 0.01 | resize+copy 0.01 ms
+thread 0   :       0.38 ms           507 words
+thread 1   :       0.38 ms           166 words
+thread 2   :       0.37 ms           192 words
+thread 3   :       0.38 ms           175 words
+thread 4   :       0.37 ms           185 words
+thread 5   :       0.38 ms           160 words
+thread 6   :       0.37 ms           172 words
+thread 7   :       0.37 ms           169 words
+thread 8   :       0.38 ms           480 words
+thread 9   :       0.37 ms           189 words
+thread 10  :       0.37 ms           189 words
+thread 11  :       0.37 ms           207 words
+thread 12  :       0.38 ms           170 words
+thread 13  :       0.37 ms           177 words
+thread 14  :       0.38 ms           193 words
+thread 15  :       0.37 ms           183 words
+imbalance  : 1.011 (max/mean thread encode time)
+algorithm  : naive (scratch)
+threads    : 16
+schedule   : guided (requested guided, chunk 1)
+pretok mode: par
+bytes      : 19144
+words      : 3514
+tokens     : 3985
+pretokenize: 0.97 ms
+encode     : 0.39 ms
+total      : 1.36 ms  (2928554 tokens/s)
+stage pretok: cut 0.00 | parallel 0.96 (max piece: copy 0.63, scan 0.05) | alloc 0.00 | concat 0.01 ms
+stage encode: alloc 0.00 | phase1 0.37 | scan 0.01 | resize+copy 0.01 ms
+thread 0   :       0.35 ms           514 words
+thread 1   :       0.35 ms           158 words
+thread 2   :       0.35 ms           194 words
+thread 3   :       0.35 ms           170 words
+thread 4   :       0.35 ms           175 words
+thread 5   :       0.36 ms           193 words
+thread 6   :       0.35 ms           174 words
+thread 7   :       0.35 ms           163 words
+thread 8   :       0.35 ms           510 words
+thread 9   :       0.35 ms           170 words
+thread 10  :       0.35 ms           184 words
+thread 11  :       0.35 ms           184 words
+thread 12  :       0.35 ms           190 words
+thread 13  :       0.35 ms           192 words
+thread 14  :       0.35 ms           180 words
+thread 15  :       0.35 ms           163 words
+imbalance  : 1.040 (max/mean thread encode time)
+algorithm  : naive (scratch)
+threads    : 16
+schedule   : guided (requested guided, chunk 1)
+pretok mode: par
+bytes      : 19144
+words      : 3514
+tokens     : 3985
+pretokenize: 1.05 ms
+encode     : 0.39 ms
+total      : 1.44 ms  (2772782 tokens/s)
+stage pretok: cut 0.00 | parallel 1.04 (max piece: copy 0.65, scan 0.07) | alloc 0.00 | concat 0.01 ms
+stage encode: alloc 0.00 | phase1 0.37 | scan 0.01 | resize+copy 0.01 ms
+thread 0   :       0.36 ms           512 words
+thread 1   :       0.36 ms           173 words
+thread 2   :       0.36 ms           174 words
+thread 3   :       0.36 ms           193 words
+thread 4   :       0.36 ms           186 words
+thread 5   :       0.36 ms           178 words
+thread 6   :       0.36 ms           181 words
+thread 7   :       0.36 ms           180 words
+thread 8   :       0.36 ms           500 words
+thread 9   :       0.36 ms           189 words
+thread 10  :       0.36 ms           192 words
+thread 11  :       0.36 ms           181 words
+thread 12  :       0.36 ms           182 words
+thread 13  :       0.36 ms           163 words
+thread 14  :       0.36 ms           176 words
+thread 15  :       0.36 ms           154 words
+imbalance  : 1.011 (max/mean thread encode time)
+algorithm  : naive (scratch)
+threads    : 16
+schedule   : guided (requested guided, chunk 1)
+pretok mode: par
+bytes      : 19144
+words      : 3514
+tokens     : 3985
+pretokenize: 13.62 ms
+encode     : 13.92 ms
+total      : 27.54 ms  (144722 tokens/s)
+stage pretok: cut 0.00 | parallel 6.76 (max piece: copy 4.05, scan 0.05) | alloc 0.00 | concat 6.85 ms
+stage encode: alloc 0.00 | phase1 7.05 | scan 6.86 | resize+copy 0.01 ms
+thread 0   :       0.27 ms           180 words
+thread 1   :       0.27 ms           215 words
+thread 2   :       0.28 ms           206 words
+thread 3   :       0.27 ms           189 words
+thread 4   :       0.27 ms           206 words
+thread 5   :       0.00 ms             0 words
+thread 6   :       0.27 ms           193 words
+thread 7   :       0.27 ms           412 words
+thread 8   :       0.28 ms           252 words
+thread 9   :       0.27 ms           404 words
+thread 10  :       0.27 ms           196 words
+thread 11  :       0.27 ms           218 words
+thread 12  :       0.31 ms           220 words
+thread 13  :       0.27 ms           226 words
+thread 14  :       0.27 ms           207 words
+thread 15  :       0.27 ms           190 words
+imbalance  : 1.205 (max/mean thread encode time)
+algorithm  : naive (scratch)
+threads    : 16
+schedule   : guided (requested guided, chunk 1)
+pretok mode: par
+bytes      : 19144
+words      : 3514
+tokens     : 3985
+pretokenize: 1.15 ms
+encode     : 0.34 ms
+total      : 1.49 ms  (2680969 tokens/s)
+stage pretok: cut 0.00 | parallel 1.13 (max piece: copy 0.58, scan 0.05) | alloc 0.00 | concat 0.00 ms
+stage encode: alloc 0.00 | phase1 0.32 | scan 0.01 | resize+copy 0.01 ms
+thread 0   :       0.29 ms           206 words
+thread 1   :       0.27 ms           427 words
+thread 2   :       0.27 ms           240 words
+thread 3   :       0.27 ms           167 words
+thread 4   :       0.32 ms           220 words
+thread 5   :       0.27 ms           136 words
+thread 6   :       0.31 ms           159 words
+thread 7   :       0.28 ms           170 words
+thread 8   :       0.27 ms           248 words
+thread 9   :       0.27 ms           446 words
+thread 10  :       0.27 ms           220 words
+thread 11  :       0.27 ms           150 words
+thread 12  :       0.27 ms           138 words
+thread 13  :       0.27 ms           178 words
+thread 14  :       0.29 ms           150 words
+thread 15  :       0.27 ms           259 words
+imbalance  : 1.151 (max/mean thread encode time)
+algorithm  : naive (scratch)
+threads    : 16
+schedule   : guided (requested guided, chunk 1)
+pretok mode: par
+bytes      : 19144
+words      : 3514
+tokens     : 3985
+pretokenize: 1.06 ms
+encode     : 0.36 ms
+total      : 1.42 ms  (2810867 tokens/s)
+stage pretok: cut 0.00 | parallel 1.04 (max piece: copy 0.71, scan 0.05) | alloc 0.00 | concat 0.00 ms
+stage encode: alloc 0.00 | phase1 0.34 | scan 0.01 | resize+copy 0.01 ms
+thread 0   :       0.34 ms           495 words
+thread 1   :       0.34 ms           174 words
+thread 2   :       0.34 ms           183 words
+thread 3   :       0.34 ms           178 words
+thread 4   :       0.34 ms           169 words
+thread 5   :       0.34 ms           182 words
+thread 6   :       0.34 ms           209 words
+thread 7   :       0.34 ms           191 words
+thread 8   :       0.34 ms           511 words
+thread 9   :       0.34 ms           183 words
+thread 10  :       0.34 ms           157 words
+thread 11  :       0.34 ms           162 words
+thread 12  :       0.34 ms           189 words
+thread 13  :       0.34 ms           205 words
+thread 14  :       0.34 ms           156 words
+thread 15  :       0.34 ms           170 words
+imbalance  : 1.007 (max/mean thread encode time)
+algorithm  : naive (scratch)
+threads    : 16
+schedule   : guided (requested guided, chunk 1)
+pretok mode: par
+bytes      : 19144
+words      : 3514
+tokens     : 3985
+pretokenize: 1.21 ms
+encode     : 0.38 ms
+total      : 1.59 ms  (2501111 tokens/s)
+stage pretok: cut 0.00 | parallel 1.20 (max piece: copy 0.88, scan 0.05) | alloc 0.00 | concat 0.00 ms
+stage encode: alloc 0.00 | phase1 0.36 | scan 0.01 | resize+copy 0.01 ms
+thread 0   :       0.34 ms           548 words
+thread 1   :       0.34 ms           171 words
+thread 2   :       0.34 ms           156 words
+thread 3   :       0.34 ms           164 words
+thread 4   :       0.34 ms           183 words
+thread 5   :       0.36 ms           172 words
+thread 6   :       0.34 ms           168 words
+thread 7   :       0.34 ms           182 words
+thread 8   :       0.34 ms           530 words
+thread 9   :       0.36 ms           193 words
+thread 10  :       0.34 ms           177 words
+thread 11  :       0.34 ms           171 words
+thread 12  :       0.34 ms           182 words
+thread 13  :       0.34 ms           181 words
+thread 14  :       0.34 ms           173 words
+thread 15  :       0.34 ms           163 words
+imbalance  : 1.056 (max/mean thread encode time)
+algorithm  : naive (scratch)
+threads    : 16
+schedule   : guided (requested guided, chunk 1)
+pretok mode: par
+bytes      : 19144
+words      : 3514
+tokens     : 3985
+pretokenize: 0.99 ms
+encode     : 0.39 ms
+total      : 1.38 ms  (2892872 tokens/s)
+stage pretok: cut 0.00 | parallel 0.98 (max piece: copy 0.65, scan 0.05) | alloc 0.00 | concat 0.00 ms
+stage encode: alloc 0.00 | phase1 0.37 | scan 0.01 | resize+copy 0.01 ms
+thread 0   :       0.34 ms           523 words
+thread 1   :       0.34 ms           195 words
+thread 2   :       0.34 ms           172 words
+thread 3   :       0.35 ms           180 words
+thread 4   :       0.34 ms           164 words
+thread 5   :       0.34 ms           163 words
+thread 6   :       0.34 ms           169 words
+thread 7   :       0.34 ms           173 words
+thread 8   :       0.34 ms           517 words
+thread 9   :       0.34 ms           161 words
+thread 10  :       0.35 ms           193 words
+thread 11  :       0.36 ms           178 words
+thread 12  :       0.34 ms           168 words
+thread 13  :       0.34 ms           192 words
+thread 14  :       0.34 ms           183 words
+thread 15  :       0.34 ms           183 words
+imbalance  : 1.059 (max/mean thread encode time)
+algorithm  : naive (scratch)
+threads    : 16
+schedule   : guided (requested guided, chunk 1)
+pretok mode: par
+bytes      : 19144
+words      : 3514
+tokens     : 3985
+pretokenize: 1.23 ms
+encode     : 0.40 ms
+total      : 1.62 ms  (2458348 tokens/s)
+stage pretok: cut 0.00 | parallel 1.21 (max piece: copy 0.89, scan 0.09) | alloc 0.00 | concat 0.00 ms
+stage encode: alloc 0.00 | phase1 0.38 | scan 0.01 | resize+copy 0.01 ms
+thread 0   :       0.35 ms           548 words
+thread 1   :       0.36 ms           163 words
+thread 2   :       0.35 ms           163 words
+thread 3   :       0.35 ms           178 words
+thread 4   :       0.37 ms           172 words
+thread 5   :       0.35 ms           149 words
+thread 6   :       0.35 ms           162 words
+thread 7   :       0.35 ms           195 words
+thread 8   :       0.35 ms           538 words
+thread 9   :       0.35 ms           195 words
+thread 10  :       0.35 ms           182 words
+thread 11  :       0.35 ms           183 words
+thread 12  :       0.35 ms           170 words
+thread 13  :       0.37 ms           153 words
+thread 14  :       0.35 ms           182 words
+thread 15  :       0.35 ms           181 words
+imbalance  : 1.059 (max/mean thread encode time)
+algorithm  : naive (scratch)
+threads    : 16
+schedule   : guided (requested guided, chunk 1)
+pretok mode: par
+bytes      : 19144
+words      : 3514
+tokens     : 3985
+pretokenize: 1.04 ms
+encode     : 0.39 ms
+total      : 1.43 ms  (2779246 tokens/s)
+stage pretok: cut 0.00 | parallel 1.03 (max piece: copy 0.69, scan 0.05) | alloc 0.00 | concat 0.01 ms
+stage encode: alloc 0.00 | phase1 0.37 | scan 0.01 | resize+copy 0.01 ms
+thread 0   :       0.34 ms           499 words
+thread 1   :       0.34 ms           189 words
+thread 2   :       0.34 ms           162 words
+thread 3   :       0.34 ms           159 words
+thread 4   :       0.34 ms           249 words
+thread 5   :       0.35 ms           179 words
+thread 6   :       0.34 ms           162 words
+thread 7   :       0.34 ms           159 words
+thread 8   :       0.34 ms           486 words
+thread 9   :       0.34 ms           172 words
+thread 10  :       0.36 ms           170 words
+thread 11  :       0.34 ms           190 words
+thread 12  :       0.34 ms           152 words
+thread 13  :       0.34 ms           245 words
+thread 14  :       0.34 ms           182 words
+thread 15  :       0.37 ms           159 words
+imbalance  : 1.064 (max/mean thread encode time)
+algorithm  : naive (scratch)
+threads    : 16
+schedule   : guided (requested guided, chunk 1)
+pretok mode: par
+bytes      : 19144
+words      : 3514
+tokens     : 3985
+pretokenize: 1.13 ms
+encode     : 0.39 ms
+total      : 1.53 ms  (2610831 tokens/s)
+stage pretok: cut 0.00 | parallel 1.12 (max piece: copy 0.76, scan 0.05) | alloc 0.00 | concat 0.01 ms
+stage encode: alloc 0.00 | phase1 0.37 | scan 0.01 | resize+copy 0.01 ms
+thread 0   :       0.34 ms           536 words
+thread 1   :       0.35 ms           157 words
+thread 2   :       0.34 ms           171 words
+thread 3   :       0.34 ms           170 words
+thread 4   :       0.35 ms           170 words
+thread 5   :       0.36 ms           170 words
+thread 6   :       0.34 ms           253 words
+thread 7   :       0.34 ms           157 words
+thread 8   :       0.34 ms           509 words
+thread 9   :       0.35 ms           163 words
+thread 10  :       0.34 ms           146 words
+thread 11  :       0.34 ms           249 words
+thread 12  :       0.34 ms           153 words
+thread 13  :       0.34 ms           159 words
+thread 14  :       0.34 ms           190 words
+thread 15  :       0.37 ms           161 words
+imbalance  : 1.064 (max/mean thread encode time)
+algorithm  : naive (scratch)
+threads    : 16
+schedule   : guided (requested guided, chunk 1)
+pretok mode: par
+bytes      : 19144
+words      : 3514
+tokens     : 3985
+pretokenize: 1.05 ms
+encode     : 0.39 ms
+total      : 1.43 ms  (2778086 tokens/s)
+stage pretok: cut 0.00 | parallel 1.03 (max piece: copy 0.71, scan 0.06) | alloc 0.00 | concat 0.01 ms
+stage encode: alloc 0.00 | phase1 0.37 | scan 0.01 | resize+copy 0.01 ms
+thread 0   :       0.35 ms           550 words
+thread 1   :       0.35 ms           171 words
+thread 2   :       0.35 ms           181 words
+thread 3   :       0.36 ms           193 words
+thread 4   :       0.35 ms           168 words
+thread 5   :       0.35 ms           184 words
+thread 6   :       0.35 ms           208 words
+thread 7   :       0.35 ms           172 words
+thread 8   :       0.35 ms           537 words
+thread 9   :       0.35 ms           170 words
+thread 10  :       0.35 ms           162 words
+thread 11  :       0.35 ms           166 words
+thread 12  :       0.35 ms           176 words
+thread 13  :       0.35 ms           153 words
+thread 14  :       0.35 ms           164 words
+thread 15  :       0.35 ms           159 words
+imbalance  : 1.043 (max/mean thread encode time)
+algorithm  : naive (scratch)
+threads    : 16
+schedule   : guided (requested guided, chunk 1)
+pretok mode: par
+bytes      : 19144
+words      : 3514
+tokens     : 3985
+pretokenize: 1.30 ms
+encode     : 0.39 ms
+total      : 1.69 ms  (2353903 tokens/s)
+stage pretok: cut 0.00 | parallel 1.29 (max piece: copy 0.97, scan 0.05) | alloc 0.00 | concat 0.01 ms
+stage encode: alloc 0.00 | phase1 0.37 | scan 0.01 | resize+copy 0.01 ms
+thread 0   :       0.35 ms           523 words
+thread 1   :       0.35 ms           172 words
+thread 2   :       0.35 ms           163 words
+thread 3   :       0.36 ms           170 words
+thread 4   :       0.35 ms           183 words
+thread 5   :       0.37 ms           193 words
+thread 6   :       0.35 ms           175 words
+thread 7   :       0.35 ms           169 words
+thread 8   :       0.35 ms           524 words
+thread 9   :       0.35 ms           178 words
+thread 10  :       0.36 ms           170 words
+thread 11  :       0.35 ms           160 words
+thread 12  :       0.35 ms           172 words
+thread 13  :       0.35 ms           206 words
+thread 14  :       0.35 ms           183 words
+thread 15  :       0.35 ms           173 words
+imbalance  : 1.038 (max/mean thread encode time)
+algorithm  : naive (scratch)
+threads    : 16
+schedule   : guided (requested guided, chunk 1)
+pretok mode: par
+bytes      : 19144
+words      : 3514
+tokens     : 3985
+pretokenize: 0.99 ms
+encode     : 0.38 ms
+total      : 1.38 ms  (2892945 tokens/s)
+stage pretok: cut 0.00 | parallel 0.98 (max piece: copy 0.62, scan 0.07) | alloc 0.00 | concat 0.01 ms
+stage encode: alloc 0.00 | phase1 0.36 | scan 0.01 | resize+copy 0.01 ms
+thread 0   :       0.34 ms           505 words
+thread 1   :       0.36 ms           198 words
+thread 2   :       0.35 ms           164 words
+thread 3   :       0.34 ms           164 words
+thread 4   :       0.34 ms           156 words
+thread 5   :       0.34 ms           177 words
+thread 6   :       0.34 ms           200 words
+thread 7   :       0.34 ms           166 words
+thread 8   :       0.34 ms           492 words
+thread 9   :       0.34 ms           178 words
+thread 10  :       0.34 ms           215 words
+thread 11  :       0.34 ms           191 words
+thread 12  :       0.35 ms           170 words
+thread 13  :       0.35 ms           176 words
+thread 14  :       0.35 ms           181 words
+thread 15  :       0.34 ms           181 words
+imbalance  : 1.042 (max/mean thread encode time)

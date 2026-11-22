@@ -16,6 +16,8 @@ import os
 import re
 from pathlib import Path
 
+import crossover_report  # scripts/crossover_report.py (Task 7 / Task 8)
+
 
 # ------------------------------------------------------------------ helpers
 def read_csv(path):
@@ -118,6 +120,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("run_dir")
     ap.add_argument("-o", "--out", default="docs/results.md")
+    ap.add_argument("--crossover", action="append", default=[],
+                    help="Task 7 run directory (size.csv + raw/); repeat for run1, run2 (D46)")
+    ap.add_argument("--warm", action="append", default=[],
+                    help="Task 8 cold/warm run directory (size_warm.csv + raw/); repeat for run1, run2 (D48)")
     args = ap.parse_args()
     d = Path(args.run_dir)
     # Paths shown in the document are relative to the repo that holds the output (docs/..).
@@ -169,7 +175,9 @@ def main():
     w = L.append
     trial = "（**試跑**：quick 模式，輸入是 WikiText test，每項只量 1 次，數字只用來檢查格式）" if quick else ""
     w(f"# 結果{'（試跑）' if quick else ''}\n")
-    w(f"由 `python3 scripts/make_results.py {shown}` 產生，不要手改。{trial}\n")
+    rel = lambda x: os.path.relpath(Path(x).resolve(), repo_root)
+    cmd_extra = "".join(f" --crossover {rel(x)}" for x in args.crossover) + "".join(f" --warm {rel(x)}" for x in args.warm)
+    w(f"由 `python3 scripts/make_results.py {shown}{cmd_extra}` 產生，不要手改。{trial}\n")
 
     # ------------------------------------------------------------ 1. comparison table
     w(f"## 1. 結果對照表（{main_name}）\n")
@@ -211,8 +219,8 @@ def main():
     w("每一項：方向、同一台機器上的 A/B 數字、原因（初稿，待審查）、證據等級（已查證＝有量測；推斷＝理論或估算）。\n")
     items = []
 
-    def item(title, direction, ab, reason, level):
-        items.append((title, direction, ab, reason, level))
+    def item(title, direction, ab, reason, level, extra=()):
+        items.append((title, direction, ab, reason, level, list(extra)))
 
     # thread scaling
     s1 = best(omp, threads=1)
@@ -396,14 +404,26 @@ def main():
               f"cuda {ms(small.get('cuda', {}).get('total_ms'))} ms。交叉點：" + "；".join(parts) + "。")
         if tpb:
             ab += f"token 數用 train 的比例換算（每 byte 約 {tpb:.3f} token）。"
-        item("輸入很小時平行版變慢（CPU／GPU 交叉點）", "變慢（小輸入）", ab,
-             "thread 建立、平行 pretokenize 的切塊與串接、H2D／kernel 啟動都是固定成本，輸入小時大於工作本身。", "已查證")
+        direction = "變慢（小輸入）"
+        extra = []
+        if args.crossover or args.warm:
+            extra, x_app = crossover_report.report(
+                d, args.crossover, args.warm, tpb or crossover_report.TPB_DEFAULT,
+                shown=lambda p: os.path.relpath(Path(p).resolve(), repo_root))
+            ab = "M4 §4（粗略，下面的補量取代它的交叉區間）：" + ab + " 補量的完整表格見附錄 H、I。"
+            if args.warm:
+                direction = "變慢（小輸入，冷啟動）；暖機後交叉點大幅下降"
+        item("輸入很小時平行版變慢（CPU／GPU 交叉點）", direction, ab,
+             "thread 建立（第一個 parallel region）、平行 pretokenize 的切塊與串接、H2D／kernel 啟動都是固定成本，"
+             "輸入小時大於工作本身；暖機（thread team、buffer 常駐）後只剩後兩者。", "已查證", extra)
 
-    for i, (title, direction, ab, reason, level) in enumerate(items, 1):
+    for i, (title, direction, ab, reason, level, extra) in enumerate(items, 1):
         w(f"### 2.{i} {title}\n")
         w(f"- **方向**：{direction}")
         w(f"- **A/B**：{ab}")
         w(f"- **原因**：{reason}")
+        for e in extra:
+            w(f"\n{e}\n" if e.startswith("|") else f"- {e}")
         w(f"- **證據等級**：{level}\n")
 
     # ------------------------------------------------------------ 3. appendix
@@ -431,6 +451,8 @@ def main():
     w(csv_table(size))
     w("### G. 原始輸出\n")
     w(f"每個量測的完整程式輸出在 `{shown}/raw/`，完整的執行紀錄在 `{shown}/run.log`，開跑前後的狀況在 `{shown}/conditions.txt`。\n")
+    if size and (args.crossover or args.warm):
+        w(x_app)
 
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text("\n".join(L))

@@ -1,0 +1,140 @@
+algorithm  : naive
+bytes      : 19144
+words      : 3514
+tokens     : 3985
+pretokenize: 0.11 ms
+encode     : 1.30 ms
+total      : 1.41 ms  (2836083 tokens/s)
+algorithm  : naive
+bytes      : 19144
+words      : 3514
+tokens     : 3985
+pretokenize: 0.26 ms
+encode     : 2.86 ms
+total      : 3.12 ms  (1277054 tokens/s)
+algorithm  : naive
+bytes      : 19144
+words      : 3514
+tokens     : 3985
+pretokenize: 0.11 ms
+encode     : 1.33 ms
+total      : 1.44 ms  (2773138 tokens/s)
+algorithm  : naive
+bytes      : 19144
+words      : 3514
+tokens     : 3985
+pretokenize: 0.14 ms
+encode     : 1.64 ms
+total      : 1.77 ms  (2245240 tokens/s)
+algorithm  : naive
+bytes      : 19144
+words      : 3514
+tokens     : 3985
+pretokenize: 0.12 ms
+encode     : 1.36 ms
+total      : 1.48 ms  (2691620 tokens/s)
+algorithm  : naive
+bytes      : 19144
+words      : 3514
+tokens     : 3985
+pretokenize: 0.11 ms
+encode     : 1.34 ms
+total      : 1.45 ms  (2756033 tokens/s)
+algorithm  : naive
+bytes      : 19144
+words      : 3514
+tokens     : 3985
+pretokenize: 0.11 ms
+encode     : 1.31 ms
+total      : 1.41 ms  (2821790 tokens/s)
+algorithm  : naive
+bytes      : 19144
+words      : 3514
+tokens     : 3985
+pretokenize: 0.11 ms
+encode     : 1.33 ms
+total      : 1.43 ms  (2782685 tokens/s)
+algorithm  : naive
+bytes      : 19144
+words      : 3514
+tokens     : 3985
+pretokenize: 0.11 ms
+encode     : 1.30 ms
+total      : 1.41 ms  (2834737 tokens/s)
+algorithm  : naive
+bytes      : 19144
+words      : 3514
+tokens     : 3985
+pretokenize: 0.11 ms
+encode     : 1.29 ms
+total      : 1.39 ms  (2864106 tokens/s)
+algorithm  : naive
+bytes      : 19144
+words      : 3514
+tokens     : 3985
+pretokenize: 0.11 ms
+encode     : 1.26 ms
+total      : 1.37 ms  (2911175 tokens/s)
+algorithm  : naive
+bytes      : 19144
+words      : 3514
+tokens     : 3985
+pretokenize: 0.12 ms
+encode     : 1.46 ms
+total      : 1.58 ms  (2526322 tokens/s)
+algorithm  : naive
+bytes      : 19144
+words      : 3514
+tokens     : 3985
+pretokenize: 0.11 ms
+encode     : 1.28 ms
+total      : 1.38 ms  (2877595 tokens/s)
+algorithm  : naive
+bytes      : 19144
+words      : 3514
+tokens     : 3985
+pretokenize: 0.11 ms
+encode     : 1.30 ms
+total      : 1.40 ms  (2839830 tokens/s)
+algorithm  : naive
+bytes      : 19144
+words      : 3514
+tokens     : 3985
+pretokenize: 0.18 ms
+encode     : 1.65 ms
+total      : 1.83 ms  (2183442 tokens/s)
+algorithm  : naive
+bytes      : 19144
+words      : 3514
+tokens     : 3985
+pretokenize: 0.11 ms
+encode     : 1.30 ms
+total      : 1.41 ms  (2833798 tokens/s)
+algorithm  : naive
+bytes      : 19144
+words      : 3514
+tokens     : 3985
+pretokenize: 0.11 ms
+encode     : 1.31 ms
+total      : 1.41 ms  (2819227 tokens/s)
+algorithm  : naive
+bytes      : 19144
+words      : 3514
+tokens     : 3985
+pretokenize: 0.11 ms
+encode     : 1.27 ms
+total      : 1.38 ms  (2894914 tokens/s)
+algorithm  : naive
+bytes      : 19144
+words      : 3514
+tokens     : 3985
+pretokenize: 0.11 ms
+encode     : 1.26 ms
+total      : 1.37 ms  (2914271 tokens/s)
+algorithm  : naive
+bytes      : 19144
+words      : 3514
+tokens     : 3985
+pretokenize: 0.11 ms
+encode     : 1.26 ms
+total      : 1.37 ms  (2909821 tokens/s)

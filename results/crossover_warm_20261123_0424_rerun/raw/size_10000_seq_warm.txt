@@ -1,0 +1,160 @@
+algorithm  : naive
+warm       : on (second run in this process is reported)
+bytes      : 8636
+words      : 1579
+tokens     : 1779
+pretokenize: 0.05 ms
+encode     : 0.52 ms
+total      : 0.57 ms  (3132638 tokens/s)
+algorithm  : naive
+warm       : on (second run in this process is reported)
+bytes      : 8636
+words      : 1579
+tokens     : 1779
+pretokenize: 0.05 ms
+encode     : 0.54 ms
+total      : 0.58 ms  (3048932 tokens/s)
+algorithm  : naive
+warm       : on (second run in this process is reported)
+bytes      : 8636
+words      : 1579
+tokens     : 1779
+pretokenize: 0.05 ms
+encode     : 0.52 ms
+total      : 0.57 ms  (3125307 tokens/s)
+algorithm  : naive
+warm       : on (second run in this process is reported)
+bytes      : 8636
+words      : 1579
+tokens     : 1779
+pretokenize: 0.06 ms
+encode     : 0.58 ms
+total      : 0.63 ms  (2805989 tokens/s)
+algorithm  : naive
+warm       : on (second run in this process is reported)
+bytes      : 8636
+words      : 1579
+tokens     : 1779
+pretokenize: 0.05 ms
+encode     : 0.53 ms
+total      : 0.58 ms  (3088161 tokens/s)
+algorithm  : naive
+warm       : on (second run in this process is reported)
+bytes      : 8636
+words      : 1579
+tokens     : 1779
+pretokenize: 0.05 ms
+encode     : 0.52 ms
+total      : 0.57 ms  (3121211 tokens/s)
+algorithm  : naive
+warm       : on (second run in this process is reported)
+bytes      : 8636
+words      : 1579
+tokens     : 1779
+pretokenize: 0.05 ms
+encode     : 0.52 ms
+total      : 0.57 ms  (3131370 tokens/s)
+algorithm  : naive
+warm       : on (second run in this process is reported)
+bytes      : 8636
+words      : 1579
+tokens     : 1779
+pretokenize: 0.05 ms
+encode     : 0.59 ms
+total      : 0.64 ms  (2764973 tokens/s)
+algorithm  : naive
+warm       : on (second run in this process is reported)
+bytes      : 8636
+words      : 1579
+tokens     : 1779
+pretokenize: 0.05 ms
+encode     : 0.52 ms
+total      : 0.57 ms  (3126719 tokens/s)
+algorithm  : naive
+warm       : on (second run in this process is reported)
+bytes      : 8636
+words      : 1579
+tokens     : 1779
+pretokenize: 0.05 ms
+encode     : 0.52 ms
+total      : 0.57 ms  (3127494 tokens/s)
+algorithm  : naive
+warm       : on (second run in this process is reported)
+bytes      : 8636
+words      : 1579
+tokens     : 1779
+pretokenize: 0.05 ms
+encode     : 0.58 ms
+total      : 0.64 ms  (2789499 tokens/s)
+algorithm  : naive
+warm       : on (second run in this process is reported)
+bytes      : 8636
+words      : 1579
+tokens     : 1779
+pretokenize: 0.05 ms
+encode     : 0.54 ms
+total      : 0.59 ms  (3025752 tokens/s)
+algorithm  : naive
+warm       : on (second run in this process is reported)
+bytes      : 8636
+words      : 1579
+tokens     : 1779
+pretokenize: 0.05 ms
+encode     : 0.53 ms
+total      : 0.57 ms  (3103120 tokens/s)
+algorithm  : naive
+warm       : on (second run in this process is reported)
+bytes      : 8636
+words      : 1579
+tokens     : 1779
+pretokenize: 0.05 ms
+encode     : 0.52 ms
+total      : 0.57 ms  (3111402 tokens/s)
+algorithm  : naive
+warm       : on (second run in this process is reported)
+bytes      : 8636
+words      : 1579
+tokens     : 1779
+pretokenize: 0.05 ms
+encode     : 0.52 ms
+total      : 0.57 ms  (3121913 tokens/s)
+algorithm  : naive
+warm       : on (second run in this process is reported)
+bytes      : 8636
+words      : 1579
+tokens     : 1779
+pretokenize: 0.05 ms
+encode     : 0.59 ms
+total      : 0.64 ms  (2780100 tokens/s)
+algorithm  : naive
+warm       : on (second run in this process is reported)
+bytes      : 8636
+words      : 1579
+tokens     : 1779
+pretokenize: 0.05 ms
+encode     : 0.52 ms
+total      : 0.57 ms  (3111173 tokens/s)
+algorithm  : naive
+warm       : on (second run in this process is reported)
+bytes      : 8636
+words      : 1579
+tokens     : 1779
+pretokenize: 0.05 ms
+encode     : 0.52 ms
+total      : 0.57 ms  (3109330 tokens/s)
+algorithm  : naive
+warm       : on (second run in this process is reported)
+bytes      : 8636
+words      : 1579
+tokens     : 1779
+pretokenize: 0.05 ms
+encode     : 0.52 ms
+total      : 0.57 ms  (3120702 tokens/s)
+algorithm  : naive
+warm       : on (second run in this process is reported)
+bytes      : 8636
+words      : 1579
+tokens     : 1779
+pretokenize: 0.07 ms
+encode     : 0.76 ms
+total      : 0.83 ms  (2148312 tokens/s)
