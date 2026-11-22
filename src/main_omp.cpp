@@ -2,21 +2,23 @@
 //
 // Usage: bpe_omp <input.txt> [-o ids.bin] [--algo naive|heap] [--threads N]
 //                [--schedule static|dynamic|guided] [--chunk K] [--pretok seq|par]
-//                [--vocab path] [--merges path]
+//                [--scratch on|off] [--vocab path] [--merges path]
 //   Same output (ids.bin) as `bpe_seq --algo naive`, byte for byte.
 //   Prints the same timing lines as bpe_seq (so scripts/bench.sh works), plus per-thread
 //   encode time / word count for the load-balance analysis.
 //
-// =====================================================================================
-// 骨架說明（寫完後可刪掉這段與所有「提示」）
-//   * CLI、讀檔、計時、輸出格式、寫 ids.bin 都已寫好，不用動。
-//   * 目前每個 TODO 都有一個「sequential fallback」，所以程式現在就能編譯、跑出正確結果
-//     （但完全沒有平行）。一次換掉一個 TODO，每換一個就跑一次 cmp，比較好除錯。
-//   * 驗證：
-//       bin/bpe_seq data/wikitext-103/test.txt --algo naive -o /tmp/ref.bin
-//       bin/bpe_omp data/wikitext-103/test.txt --threads 8 -o /tmp/omp.bin
-//       cmp /tmp/ref.bin /tmp/omp.bin && echo identical
-// =====================================================================================
+// Encode stage (all of it is inside the "encode" time):
+//   1. parallel for over words, schedule(runtime) = --schedule / --chunk.
+//      Each thread appends the tokens of the words it gets to its OWN buffer, and records for
+//      every word i: which thread encoded it, where in that thread's buffer, and how many tokens.
+//      Nothing is shared between threads in this phase except the per-word arrays, which are
+//      written at distinct indices.
+//   2. Exclusive prefix sum of the per-word token counts -> position of every word in the output.
+//      Parallel two-pass block scan.
+//   3. parallel for over words (static): copy each word's tokens from its thread buffer to its
+//      final position.
+//   This keeps the output order independent of the schedule, so --schedule / --chunk change only
+//   how the words are distributed, which is exactly what the experiment measures (REVIEW.md D19).
 #include <omp.h>
 
 #include <algorithm>
@@ -25,6 +27,7 @@
 #include <cstring>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -43,15 +46,48 @@ static void usage(const char *prog)
     std::cerr << "usage: " << prog
               << " <input.txt> [-o ids.bin] [--algo naive|heap] [--threads N]"
                  " [--schedule static|dynamic|guided] [--chunk K] [--pretok seq|par]"
-                 " [--vocab p] [--merges p]\n";
+                 " [--scratch on|off] [--vocab p] [--merges p]\n";
+}
+
+// In-place exclusive prefix sum of a[0..n-1]; a[n] receives the total. Parallel two-pass scan:
+// each thread sums its contiguous block, the block sums are scanned sequentially (T values),
+// then each thread rescans its block starting from its offset.
+static void exclusive_scan(std::vector<uint32_t> &a, size_t n)
+{
+    const int T = omp_get_max_threads();
+    std::vector<uint64_t> block_sum(T + 1, 0);
+#pragma omp parallel num_threads(T)
+    {
+        const int t = omp_get_thread_num(), nt = omp_get_num_threads();
+        const size_t lo = n * t / nt, hi = n * (t + 1) / nt;
+        uint64_t s = 0;
+        for (size_t i = lo; i < hi; i++)
+            s += a[i];
+        block_sum[t + 1] = s;
+#pragma omp barrier
+#pragma omp single
+        for (int k = 1; k <= nt; k++)
+            block_sum[k] += block_sum[k - 1];
+        // (implicit barrier after single)
+        uint64_t run = block_sum[t];
+        for (size_t i = lo; i < hi; i++)
+        {
+            uint32_t v = a[i];
+            a[i] = uint32_t(run);
+            run += v;
+        }
+    }
+    if (block_sum[T] > std::numeric_limits<uint32_t>::max())
+        throw std::runtime_error("more than 2^32 tokens; widen the position array");
+    a[n] = uint32_t(block_sum[T]);
 }
 
 int main(int argc, char **argv)
 {
-    std::string input, out_path, algo = "naive", schedule = "static", pretok = "seq";
+    std::string input, out_path, algo = "naive", schedule = "static", pretok = "seq", scratch = "on";
     std::string vocab = "data/gpt2/vocab.json", merges = "data/gpt2/merges.txt";
     int threads = omp_get_max_threads();
-    int chunk = 0; // 0 = let OpenMP pick its default chunk size for the chosen schedule
+    int chunk = 0; // 0 = OpenMP's default chunk size for the chosen schedule
     for (int i = 1; i < argc; i++)
     {
         if (!strcmp(argv[i], "-o") && i + 1 < argc)
@@ -70,12 +106,14 @@ int main(int argc, char **argv)
             chunk = std::atoi(argv[++i]);
         else if (!strcmp(argv[i], "--pretok") && i + 1 < argc)
             pretok = argv[++i];
+        else if (!strcmp(argv[i], "--scratch") && i + 1 < argc)
+            scratch = argv[++i];
         else
             input = argv[i];
     }
-    if (input.empty() || (algo != "naive" && algo != "heap") || threads < 1 || chunk < 0 ||
+    if (input.empty() || (algo != "naive" && algo != "heap") || threads < 1 || threads > 255 || chunk < 0 ||
         (schedule != "static" && schedule != "dynamic" && schedule != "guided") ||
-        (pretok != "seq" && pretok != "par"))
+        (pretok != "seq" && pretok != "par") || (scratch != "on" && scratch != "off"))
     {
         usage(argv[0]);
         return 1;
@@ -93,86 +131,94 @@ int main(int argc, char **argv)
         ss << f.rdbuf();
         const std::string text = ss.str();
 
+        omp_set_dynamic(0); // always use exactly `threads` threads
         omp_set_num_threads(threads);
-
-        // TODO(scheduling, 設計點 3): 讓 --schedule / --chunk 真的生效。
-        //   提示：
-        //   - `schedule(...)` 子句裡的種類是編譯期寫死的，不能直接放一個執行期的字串。
-        //     查一下 OpenMP 的 `schedule(runtime)` 和 `omp_set_schedule()` / `omp_sched_t`。
-        //   - chunk = 0 代表「用預設值」，看規格裡 omp_set_schedule 對 chunk <= 0 怎麼處理。
-        //   - 實驗時思考：train 有約 1.04 億個 word、平均 5 bytes，dynamic 搭配 chunk=1 的話，
-        //     每個 word 都要去搶一次共用計數器，排程開銷和 encode 一個 word 的時間相比如何？
-        //   - 寫完後印出 omp_get_schedule() 的結果確認真的有設定成功。
+        // schedule(runtime) below picks this up. chunk <= 0 means "implementation default".
+        const omp_sched_t kind_req = schedule == "static"    ? omp_sched_static
+                                     : schedule == "dynamic" ? omp_sched_dynamic
+                                                             : omp_sched_guided;
+        omp_set_schedule(kind_req, chunk);
 
         // ---------------- pretokenize ----------------
         auto t0 = Clock::now();
-        std::vector<Span> words;
-        if (pretok == "par")
-            words = pretokenize_parallel(text, threads); // 設計點 4，實作在 src/pretok_par.cpp
-        else
-            words = Tokenizer::pretokenize(text);
+        std::vector<Span> words =
+            pretok == "par" ? pretokenize_parallel(text, threads) : Tokenizer::pretokenize(text);
         double t_pre = ms_since(t0);
 
         // ---------------- encode ----------------
-        const bool use_heap = (algo == "heap");
+        const int algo_id = algo == "heap" ? 2 : (scratch == "on" ? 0 : 1); // 0 naive+scratch, 1 naive, 2 heap
         const size_t n_words = words.size();
-        std::vector<double> thread_ms(threads, 0.0);  // per-thread encode time (load balance)
-        std::vector<size_t> thread_words(threads, 0); // per-thread number of words encoded
+        std::vector<double> thread_ms(threads, 0.0);
+        std::vector<size_t> thread_words(threads, 0);
         std::vector<int32_t> ids;
 
         t0 = Clock::now();
 
-        // TODO(輸出順序, 設計點 1): 平行 encode 所有 word，結果 `ids` 要和 sequential 的順序完全相同。
-        //   多個 thread 不能同時 push_back 到同一個 vector（data race；就算加 critical 順序也會亂）。
-        //   兩種作法選一種（報告裡要寫為什麼選它，可以兩種都做來比較）：
-        //   (a) 兩趟：
-        //       第一趟平行算出每個 word 的 token 數 → 對這個陣列做 prefix sum，得到每個 word 在 ids 裡的
-        //       起始位置 → ids.resize(總數) → 第二趟平行把每個 word 的 token 寫到自己的位置。
-        //       想一想：第一趟要不要把 token 先存起來？如果不存，第二趟要重新 encode 一次，代價多大？
-        //       prefix sum 本身要不要平行？（1 億個元素的 sequential scan 大概多少 ms？）
-        //   (b) 每個「區塊」自己的 buffer：
-        //       把 word 切成區塊，每個區塊 encode 到自己的 vector<int32_t>，最後依區塊順序串接。
-        //       注意：區塊要對應「連續的 word 範圍」。schedule(static, K) 時一個 thread 拿到的是
-        //       好幾段不相鄰的 word，所以 buffer 應該對應區塊而不是對應 thread。
-        //       串接本身也可以平行（先算每個區塊的大小與起始位置……其實又回到 prefix sum）。
-        //
-        // TODO(暫存配置, 設計點 2): 每個 thread 準備一個可重用的 scratch buffer，改呼叫
-        //   tok.encode_word_scratch(...)（實作在 src/bpe_omp.cpp，也是 TODO）。
-        //   用 `--threads 1` 和 bpe_seq 比較，再看 8 / 16 threads 時差多少，就知道 malloc 是不是瓶頸。
-        //   heap 版目前沒有 scratch 版本，--algo heap 直接呼叫 encode_word_heap 即可（要不要做自己決定）。
-        //
-        // TODO(load balance): 每個 thread 記錄自己 encode 花的時間與處理的 word 數，
-        //   寫進 thread_ms[tid] / thread_words[tid]（下面印出的部分已寫好）。
-        //   提示：用 omp_get_thread_num()、omp_get_wtime()；量的是「這個 thread 做完自己那份工作」
-        //   的時間，想一想迴圈結尾的隱含 barrier 會不會讓每個 thread 量到的時間都一樣（`nowait`）。
-        //
-        // ---- sequential fallback：上面都寫完後刪掉這段 ----
-        ids.reserve(text.size() / 3);
+        std::vector<std::vector<int32_t>> tbuf(threads); // per-thread token buffer
+        std::vector<uint32_t> cnt(n_words + 1);          // tokens per word -> later: output position
+        std::vector<uint32_t> off(n_words);              // start of word i in its thread's buffer
+        std::vector<uint8_t> owner(n_words);             // thread that encoded word i
+
+#pragma omp parallel
+        {
+            const int tid = omp_get_thread_num();
+            std::vector<int32_t> &out = tbuf[tid];
+            // Each thread will hold ~ its share of the tokens; ~1.15 tokens per word on WikiText.
+            out.reserve(size_t(1.25 * n_words / threads) + 1024);
+            std::vector<int32_t> work; // reusable scratch for encode_word_scratch
+            size_t my_words = 0;
+            const double ts = omp_get_wtime();
+
+#pragma omp for schedule(runtime) nowait
+            for (size_t i = 0; i < n_words; i++)
+            {
+                const Span &w = words[i];
+                const size_t before = out.size();
+                if (algo_id == 0)
+                    tok.encode_word_scratch(text.data() + w.offset, w.length, work, out);
+                else if (algo_id == 1)
+                    tok.encode_word(text.data() + w.offset, w.length, out);
+                else
+                    tok.encode_word_heap(text.data() + w.offset, w.length, out);
+                off[i] = uint32_t(before);
+                cnt[i] = uint32_t(out.size() - before);
+                owner[i] = uint8_t(tid);
+                my_words++;
+            }
+            // nowait: measure this thread's own work, not the wait for the slowest thread.
+            thread_ms[tid] = (omp_get_wtime() - ts) * 1000.0;
+            thread_words[tid] = my_words;
+        }
+
+        for (int t = 0; t < threads; t++)
+            if (tbuf[t].size() > std::numeric_limits<uint32_t>::max())
+                throw std::runtime_error("thread buffer larger than 2^32 tokens");
+
+        exclusive_scan(cnt, n_words); // cnt[i] = output position of word i, cnt[n] = total
+        ids.resize(cnt[n_words]);
+
+#pragma omp parallel for schedule(static)
         for (size_t i = 0; i < n_words; i++)
         {
-            const Span &w = words[i];
-            if (use_heap)
-                tok.encode_word_heap(text.data() + w.offset, w.length, ids);
-            else
-                tok.encode_word(text.data() + w.offset, w.length, ids);
+            const int32_t *src = tbuf[owner[i]].data() + off[i];
+            std::copy(src, src + (cnt[i + 1] - cnt[i]), ids.data() + cnt[i]);
         }
-        thread_ms[0] = ms_since(t0);
-        thread_words[0] = n_words;
-        // ---- fallback 結束 ----
 
         double t_enc = ms_since(t0);
 
-        // ---------------- report (already done) ----------------
+        // ---------------- report ----------------
         omp_sched_t kind;
         int got_chunk;
         omp_get_schedule(&kind, &got_chunk);
-        const char *kind_name = kind == omp_sched_static ? "static"
+        // libgomp may report the monotonic modifier bit; strip it before comparing.
+        kind = omp_sched_t(int(kind) & ~int(omp_sched_monotonic));
+        const char *kind_name = kind == omp_sched_static    ? "static"
                                 : kind == omp_sched_dynamic ? "dynamic"
                                 : kind == omp_sched_guided  ? "guided"
                                                             : "other";
 
         double total = t_pre + t_enc;
-        std::printf("algorithm  : %s\n", algo.c_str());
+        std::printf("algorithm  : %s%s\n", algo.c_str(), algo == "naive" ? (scratch == "on" ? " (scratch)" : " (alloc per word)") : "");
         std::printf("threads    : %d\n", threads);
         std::printf("schedule   : %s (requested %s, chunk %d)\n", kind_name, schedule.c_str(), got_chunk);
         std::printf("pretok mode: %s\n", pretok.c_str());

@@ -1,36 +1,79 @@
-// Parallel pre-tokenization (設計點 4). 骨架：兩個函式都是 TODO。
+// Parallel pre-tokenization: cut the text at safe positions, pre-tokenize the pieces in
+// parallel, shift each piece's offsets by its start, and concatenate.
 #include "pretok_par.hpp"
 
 #include <omp.h>
 
-bool is_safe_cut(const std::string &text, size_t b)
+#include <algorithm>
+
+// Whitespace as the pre-tokenizer (src/bpe.cpp is_space) defines it, ASCII part only.
+static inline bool ascii_space(unsigned char c)
 {
-    // TODO: 判斷 b 是否為安全切點。
-    //   - 用 `bin/test_pretok_split` 驗證（它會對小字串的每一個 b 檢查，也會跑 WikiText）。
-    //   - 回傳 false 永遠是「正確」的（只是不能切）；回傳 true 卻切錯，Span 就會和 sequential 不同。
-    (void)text;
-    (void)b;
-    return false;
+    return (c >= 9 && c <= 13) || c == 32;
 }
 
-std::vector<Span> pretokenize_parallel(const std::string &text, int nchunks,
-                                       std::vector<size_t> *cuts_out)
+// b is safe if text[b-1] is an ASCII non-whitespace byte and text[b] is ASCII whitespace
+// (REVIEW.md D6):
+//  * The token containing text[b-1] is not a whitespace token, and every non-whitespace rule
+//    ('s.., ?\p{L}+, ?\p{N}+, ?[^\s\p{L}\p{N}]+) stops at whitespace, so it ends at b-1 in the
+//    whole text and also when the text ends at b. A lookahead (?!\S) of an earlier whitespace
+//    token cannot reach b because text[b-1] is not whitespace.
+//  * The next token starts at b, and the regex at b only looks at text[b..], which is the same
+//    in both cases. A leading " ?" belongs to the token that starts at b in both cases.
+//  * Requiring text[b-1] < 0x80 means b-1 is a whole character, not a UTF-8 continuation byte.
+//    Restricting text[b] to ASCII whitespace is a subset of D6 (fewer cuts, still safe); WikiText
+//    has plenty of " " after an ASCII character.
+bool is_safe_cut(const std::string &text, size_t b)
 {
-    // TODO: 平行 pretokenize。
-    //   步驟：
-    //   1. 選切點：理想位置是 k * text.size() / nchunks（k = 1 .. nchunks-1），從理想位置往後找
-    //      第一個 is_safe_cut 為真的 b。找不到（或和前一個切點重複）就少切一塊。
-    //      切點要嚴格遞增。把用到的切點寫進 *cuts_out（若不為 null）。
-    //   2. 各塊平行呼叫 Tokenizer::pretokenize。它吃的是 std::string，所以要複製子字串
-    //      （std::string(text, begin, len)）；複製 540 MB 的代價要算進 pretokenize 時間裡，
-    //      之後若成為瓶頸，可以考慮替 pretokenize 加一個吃 (const char*, size_t) 的版本。
-    //   3. 每塊回傳的 Span.offset 是相對該塊起點的，要加上該塊在 text 裡的起點。
-    //   4. 依塊的順序串接（和 main_omp.cpp 的設計點 1 是同一個問題：每塊大小不同 → 起始位置怎麼算？）。
-    //   想一想：Amdahl —— 選切點那段是 sequential 的嗎？要掃多遠？
-    //
-    // ---- sequential fallback：寫完後刪掉 ----
-    (void)nchunks;
+    if (b == 0 || b >= text.size())
+        return false;
+    const unsigned char prev = text[b - 1], cur = text[b];
+    return prev < 0x80 && !ascii_space(prev) && ascii_space(cur);
+}
+
+std::vector<Span> pretokenize_parallel(const std::string &text, int nchunks, std::vector<size_t> *cuts_out)
+{
+    const size_t n = text.size();
+    nchunks = std::max(1, nchunks);
+
+    // 1. Cut points: for each ideal position k*n/P, the first safe position at or after it.
+    //    Sequential but cheap: WikiText has a safe position every few bytes.
+    std::vector<size_t> bounds{0};
+    for (int k = 1; k < nchunks; k++)
+    {
+        size_t b = std::max(n * k / nchunks, bounds.back() + 1);
+        while (b < n && !is_safe_cut(text, b))
+            b++;
+        if (b >= n)
+            break;
+        bounds.push_back(b);
+    }
+    bounds.push_back(n);
+    const int P = int(bounds.size()) - 1;
     if (cuts_out)
-        cuts_out->clear();
-    return Tokenizer::pretokenize(text);
+        cuts_out->assign(bounds.begin() + 1, bounds.end() - 1);
+    if (P == 1)
+        return Tokenizer::pretokenize(text);
+
+    // 2. Pre-tokenize each piece independently. pretokenize() takes a std::string, so each piece
+    //    is copied once (counted in the pretokenize time).
+    std::vector<std::vector<Span>> parts(P);
+#pragma omp parallel for schedule(static, 1) num_threads(P)
+    for (int p = 0; p < P; p++)
+    {
+        const size_t lo = bounds[p];
+        parts[p] = Tokenizer::pretokenize(text.substr(lo, bounds[p + 1] - lo));
+        for (Span &s : parts[p])
+            s.offset += lo; // 3. back to positions in the whole text
+    }
+
+    // 4. Concatenate in order: positions from a prefix sum of the part sizes, then parallel copy.
+    std::vector<size_t> start(P + 1, 0);
+    for (int p = 0; p < P; p++)
+        start[p + 1] = start[p] + parts[p].size();
+    std::vector<Span> out(start[P]);
+#pragma omp parallel for schedule(static, 1) num_threads(P)
+    for (int p = 0; p < P; p++)
+        std::copy(parts[p].begin(), parts[p].end(), out.begin() + start[p]);
+    return out;
 }
