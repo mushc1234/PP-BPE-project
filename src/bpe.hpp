@@ -52,6 +52,11 @@ public:
     size_t vocab_size() const { return vocab_size_; }
     size_t num_merges() const { return merges_.size(); }
 
+    // Read-only views of the loaded tables, used to copy them to the GPU (CUDA version).
+    // Keys of merge_table() are (uint64(left id) << 32) | uint32(right id).
+    const std::unordered_map<uint64_t, MergeInfo> &merge_table() const { return merges_; }
+    const int32_t *byte_ids() const { return byte_to_id_; } // 256 entries
+
 private:
     static uint64_t pair_key(int32_t a, int32_t b)
     {
