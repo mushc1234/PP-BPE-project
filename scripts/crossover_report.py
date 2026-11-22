@@ -147,6 +147,14 @@ def table(runs, names, mode, metric):
     return "\n".join(out)
 
 
+def _from_text(runs, a, b, mode, metric):
+    """"<size> 起" where b first beats a, if all runs agree; else the per-run sizes"""
+    his = [crossing(runs, r, a, b, mode, metric)[1] for r in runs]
+    if len(set(his)) == 1 and his[0] is not None:
+        return f"{_b(his[0])} 起"
+    return "（" + "、".join("—" if h is None else _b(h) for h in his) + " 起）"
+
+
 def report(m4_dir, crossover_dirs, warm_dirs, tpb=TPB_DEFAULT, shown=lambda p: str(p)):
     """returns (bullets, appendix_markdown). A bullet starting with "|" is a table (printed as a block)."""
     t7 = [load_run([Path(m4_dir) / "raw", Path(d) / "raw"], warm=False) for d in crossover_dirs]
@@ -211,7 +219,13 @@ def report(m4_dir, crossover_dirs, warm_dirs, tpb=TPB_DEFAULT, shown=lambda p: s
                    "≤ 200 KB 的單次執行中超過該格參考值（各次中位數的最小值）2 倍的比例：" + "、".join(fr) + "。"
                    "原因（**推斷**）：機器上有間歇性的其他負載，16 threads 用滿所有 logical CPU，只要一個 thread 被換下，"
                    "barrier 就要等一個 time slice；cuda 版的 pretokenize 也是 16 threads，所以也會中。"
-                   "因此小輸入時 omp8 比 omp16 穩，表中以中位數為準並標出受干擾的格子。")
+                   "因此 omp8 的單次執行比 omp16 穩（尖峰少），表中以中位數為準並標出受干擾的格子。"
+                   + ("「小輸入時 omp8 比 omp16 快」只在冷啟動成立（冷 total 的交叉 "
+                      + pair_cell(t8, t8n, "omp8", "omp16", "cold", "total", tpb).replace("<br>", "；")
+                      + "）；暖機後 " + _from_text(t8, "omp8", "omp16", "warm", "total")
+                      + " omp16 就比較快（交叉在 "
+                      + pair_cell(t8, t8n, "omp8", "omp16", "warm", "total", tpb).replace("<br>", "；")
+                      + "），差別來自建立 16 個 thread 的 team。" if t8 else ""))
 
     if t7:
         app.append("### H. 交叉點補量（Task 7，冷啟動，total 中位數 ms；† = 受干擾）\n")
