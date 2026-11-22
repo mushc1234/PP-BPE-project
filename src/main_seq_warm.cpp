@@ -5,6 +5,12 @@
 //   copied from main_seq.cpp) runs twice in the same process and only the second run is reported:
 //   allocator, page tables and caches are warm, as in a long-running server.
 //   Kept as a separate file so the teammate's main_seq.cpp is not modified.
+//   Copied from src/main_seq.cpp as of commit 2d804c4 (its last change):
+//     main_seq.cpp lines 15-54 (ms_since, option parsing, loading)  -> here lines 24-63
+//     main_seq.cpp lines 57-72 (timed part: pretokenize, encode)    -> here lines 67-82, inside the pass loop
+//     main_seq.cpp lines 74-87 (report lines, writing ids.bin)      -> here lines 86-100
+//   Differences: the pass loop, `if (pass == 0) continue;`, the "warm" report line, and two trailing
+//   comments dropped (algo = "naive" and the std::ios::binary comment); the code is otherwise identical.
 #include <chrono>
 #include <cstdio>
 #include <cstring>
