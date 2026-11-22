@@ -39,6 +39,8 @@ struct CudaStats
     size_t n_short = 0, n_long = 0;
     unsigned long long long_rounds = 0;    // merge rounds executed by the block kernel
     unsigned long long long_eq_rounds = 0; // ... of which merged a pair (a, a) sequentially (D30)
+    size_t batches = 0, batch_words = 0;
+    double batch_ms_median = 0, batch_ms_max = 0; // per-batch H2D + kernels + D2H
 };
 
 class CudaEncoder
@@ -57,9 +59,11 @@ public:
     // Encode all words. `words` must cover `text` contiguously (true for Tokenizer::pretokenize).
     // long_threshold: words longer than this (bytes, <= 64) go to the block-per-word kernel.
     // sort_by_length: D34, assign short words to threads in order of length (counting sort).
+    // batch_words: process the words in consecutive batches of this many words (0 = one batch);
+    // every batch does H2D -> kernels -> D2H in turn; device and pinned buffers are allocated once.
     // Result: ids() / num_ids(), valid until the next call.
     void encode(const std::string &text, const Span *words, size_t n_words, int long_threshold,
-                bool sort_by_length, CudaTimes &times, CudaStats &stats);
+                bool sort_by_length, size_t batch_words, CudaTimes &times, CudaStats &stats);
 
     const int32_t *ids() const { return h_ids_; }
     size_t num_ids() const { return n_ids_; }
@@ -77,7 +81,11 @@ private:
     uint32_t *d_off_ = nullptr, *d_count_ = nullptr, *d_order_ = nullptr, *d_long_ = nullptr;
     unsigned long long *d_long_ws_off_ = nullptr, *d_stats_ = nullptr;
     int32_t *d_scratch_ = nullptr, *d_ids_ = nullptr, *d_ws_ = nullptr;
+    uint32_t *d_scan_tmp_ = nullptr;
     uint32_t *h_off_ = nullptr, *h_order_ = nullptr;
     int32_t *h_ids_ = nullptr;
-    size_t cap_text_ = 0, cap_scratch_ = 0, cap_words_ = 0, cap_ids_ = 0, cap_long_ = 0, cap_ws_ = 0, n_ids_ = 0;
+    // capacities in elements: device (cap_d*, cap_text_, ...) and pinned host (cap_words_, cap_order_, cap_ids_)
+    size_t cap_text_ = 0, cap_scratch_ = 0, cap_dids_ = 0, cap_doff_ = 0, cap_dcount_ = 0, cap_dorder_ = 0;
+    size_t cap_long_ = 0, cap_long_ws_ = 0, cap_ws_ = 0, cap_scan_ = 0;
+    size_t cap_words_ = 0, cap_order_ = 0, cap_ids_ = 0, n_ids_ = 0;
 };

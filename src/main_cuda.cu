@@ -1,7 +1,7 @@
 // CUDA BPE encoder: CPU pre-tokenization (OpenMP) + GPU encoding.
 //
 // Usage: bpe_cuda <input.txt> [-o ids.bin] [--threads N] [--pretok seq|par] [--long-threshold K]
-//                 [--sort none|length] [--no-selftest] [--vocab path] [--merges path]
+//                 [--sort none|length] [--batch-words N] [--no-selftest] [--vocab path] [--merges path]
 //   Same output (ids.bin) as `bpe_seq --algo naive`, byte for byte.
 //   Timing lines: pretokenize / encode / total as bpe_seq (bench.sh works); encode = pack + H2D +
 //   kernels + D2H (+ sort). One-off costs (CUDA context, table upload, pinning, allocation) are
@@ -35,6 +35,7 @@ int main(int argc, char **argv)
     std::string input, out_path, pretok = "par", sort = "none";
     std::string vocab = "data/gpt2/vocab.json", merges = "data/gpt2/merges.txt";
     int threads = omp_get_max_threads(), long_threshold = 64;
+    size_t batch_words = 0; // 0 = whole input in one batch
     bool selftest = true;
     for (int i = 1; i < argc; i++)
     {
@@ -52,6 +53,8 @@ int main(int argc, char **argv)
             long_threshold = std::atoi(argv[++i]);
         else if (!strcmp(argv[i], "--sort") && i + 1 < argc)
             sort = argv[++i];
+        else if (!strcmp(argv[i], "--batch-words") && i + 1 < argc)
+            batch_words = std::strtoull(argv[++i], nullptr, 10);
         else if (!strcmp(argv[i], "--no-selftest"))
             selftest = false;
         else
@@ -62,7 +65,7 @@ int main(int argc, char **argv)
     {
         std::cerr << "usage: " << argv[0]
                   << " <input.txt> [-o ids.bin] [--threads N] [--pretok seq|par] [--long-threshold 1..64]"
-                     " [--sort none|length] [--no-selftest] [--vocab p] [--merges p]\n";
+                     " [--sort none|length] [--batch-words N] [--no-selftest] [--vocab p] [--merges p]\n";
         return 1;
     }
 
@@ -103,7 +106,7 @@ int main(int argc, char **argv)
         // ---- encode (GPU) ----
         CudaTimes tm;
         CudaStats st;
-        enc.encode(text, words, n_words, long_threshold, sort == "length", tm, st);
+        enc.encode(text, words, n_words, long_threshold, sort == "length", batch_words, tm, st);
         const double t_enc = tm.pack + tm.sort + tm.h2d + tm.k_short + tm.k_long + tm.scan + tm.compact + tm.d2h;
         const double total = t_pre + t_enc;
         const auto &hs = enc.hash_stats;
@@ -119,6 +122,8 @@ int main(int argc, char **argv)
         std::printf("words      : %zu  (short %zu, long %zu)\n", n_words, st.n_short, st.n_long);
         std::printf("tokens     : %zu\n", enc.num_ids());
         std::printf("long rounds: %llu  (a == b: %llu)\n", st.long_rounds, st.long_eq_rounds);
+        std::printf("batches    : %zu x %zu words; per-batch GPU time (H2D+kernels+D2H) median %.3f ms, max %.3f ms\n",
+                    st.batches, st.batch_words, st.batch_ms_median, st.batch_ms_max);
         std::printf("pretokenize: %.2f ms\n", t_pre);
         std::printf("encode     : %.2f ms\n", t_enc);
         std::printf("total      : %.2f ms  (%.0f tokens/s)\n", total, enc.num_ids() / (total / 1000.0));

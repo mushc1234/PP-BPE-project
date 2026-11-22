@@ -187,7 +187,7 @@ __global__ void k_self_test(const Slot *__restrict__ T, const unsigned long long
 
 // One thread per word (D28). Same algorithm as Tokenizer::encode_word.
 __global__ void k_short(const unsigned char *__restrict__ text, const uint32_t *__restrict__ off,
-                        const uint32_t *__restrict__ order, size_t n_items, int threshold,
+                        const uint32_t *__restrict__ order, size_t n_items, uint32_t base, int threshold,
                         const Slot *__restrict__ T, int32_t *__restrict__ scratch, uint32_t *__restrict__ count)
 {
     __shared__ int s_byte[256];
@@ -199,8 +199,8 @@ __global__ void k_short(const unsigned char *__restrict__ text, const uint32_t *
     if (j >= n_items)
         return;
     const uint32_t i = order ? order[j] : uint32_t(j);
-    const uint32_t o = off[i];
-    const int len = int(off[i + 1] - o);
+    const uint32_t o = off[i] - base; // off[] holds offsets in the whole text; text/scratch hold this batch
+    const int len = int(off[i + 1] - off[i]);
     if (len > threshold)
         return; // handled by k_long
 
@@ -251,7 +251,7 @@ __global__ void k_short(const unsigned char *__restrict__ text, const uint32_t *
 //   4. exclusive scan of keep -> new positions; write the merged sequence to the other buffer
 __global__ void __launch_bounds__(LONG_BLOCK)
     k_long(const unsigned char *__restrict__ text, const uint32_t *__restrict__ off,
-           const uint32_t *__restrict__ long_idx, const unsigned long long *__restrict__ ws_off,
+           const uint32_t *__restrict__ long_idx, const unsigned long long *__restrict__ ws_off, uint32_t base,
            int32_t *__restrict__ ws, const Slot *__restrict__ T, int32_t *__restrict__ scratch,
            uint32_t *__restrict__ count, unsigned long long *stats)
 {
@@ -260,8 +260,8 @@ __global__ void __launch_bounds__(LONG_BLOCK)
     __shared__ int s_a, s_b, s_res;
 
     const uint32_t i = long_idx[blockIdx.x];
-    const uint32_t o = off[i];
-    int n = int(off[i + 1] - o);
+    const uint32_t o = off[i] - base;
+    int n = int(off[i + 1] - off[i]);
     int *cur, *nxt, *pos;
     if (n <= SMEM_WORD)
     {
@@ -390,29 +390,35 @@ __global__ void k_scan_add(uint32_t *a, size_t n, const uint32_t *tile_prefix)
         a[j] += tile_prefix[j / SCAN_TILE];
 }
 
-void device_exclusive_scan(uint32_t *d_a, size_t n)
+// Temporary space (in elements) needed by device_exclusive_scan for n elements.
+size_t scan_temp_size(size_t n)
 {
     const size_t tiles = (n + SCAN_TILE - 1) / SCAN_TILE;
-    uint32_t *d_sums;
-    CUDA_CHECK(cudaMalloc(&d_sums, (tiles + 1) * sizeof(uint32_t)));
+    return tiles + (tiles > 1 ? scan_temp_size(tiles) : 0);
+}
+
+// d_tmp: scan_temp_size(n) elements, allocated once by the caller.
+void device_exclusive_scan(uint32_t *d_a, size_t n, uint32_t *d_tmp)
+{
+    const size_t tiles = (n + SCAN_TILE - 1) / SCAN_TILE;
+    uint32_t *d_sums = d_tmp;
     k_scan_tiles<<<unsigned(tiles), SCAN_BLOCK>>>(d_a, n, d_sums);
     CUDA_CHECK(cudaGetLastError());
     if (tiles > 1)
     {
-        device_exclusive_scan(d_sums, tiles); // recursive: 104M words -> 50.8K tiles -> 25 -> 1
+        device_exclusive_scan(d_sums, tiles, d_tmp + tiles); // recursive: 104M words -> 50.8K tiles -> 25 -> 1
         k_scan_add<<<unsigned((n + 255) / 256), 256>>>(d_a, n, d_sums);
         CUDA_CHECK(cudaGetLastError());
     }
-    CUDA_CHECK(cudaFree(d_sums));
 }
 
 __global__ void k_compact(const uint32_t *__restrict__ off, const uint32_t *__restrict__ pos, size_t n_words,
-                          const int32_t *__restrict__ scratch, int32_t *__restrict__ ids)
+                          uint32_t base, const int32_t *__restrict__ scratch, int32_t *__restrict__ ids)
 {
     const size_t i = size_t(blockIdx.x) * blockDim.x + threadIdx.x;
     if (i >= n_words)
         return;
-    const uint32_t o = off[i], p = pos[i], c = pos[i + 1] - p;
+    const uint32_t o = off[i] - base, p = pos[i], c = pos[i + 1] - p;
     for (uint32_t k = 0; k < c; k++)
         ids[p + k] = scratch[o + k];
 }
@@ -506,6 +512,7 @@ void CudaEncoder::free_buffers()
     cudaFree(d_scratch_);
     cudaFree(d_ids_);
     cudaFree(d_ws_);
+    cudaFree(d_scan_tmp_);
     cudaFreeHost(h_off_);
     cudaFreeHost(h_order_);
     cudaFreeHost(h_ids_);
@@ -556,46 +563,49 @@ size_t CudaEncoder::self_test(const Tokenizer &tok)
     return errors;
 }
 
+
 void CudaEncoder::encode(const std::string &text, const Span *words, size_t n_words, int long_threshold,
-                         bool sort_by_length, CudaTimes &tm, CudaStats &st)
+                         bool sort_by_length, size_t batch_words, CudaTimes &tm, CudaStats &st)
 {
     if (long_threshold < 1 || long_threshold > SHORT_MAX)
         throw std::runtime_error("long_threshold must be in [1, 64]");
     if (text.size() >= (size_t(1) << 32) || n_words >= (size_t(1) << 32))
         throw std::runtime_error("input too large for 32-bit offsets");
+    if (batch_words == 0 || batch_words > n_words)
+        batch_words = std::max<size_t>(n_words, 1);
+    const bool batched = batch_words < n_words;
+    if (sort_by_length && batched)
+        throw std::runtime_error("--sort length is only implemented for a single batch");
     tm = CudaTimes{};
     st = CudaStats{};
     const size_t n_bytes = text.size();
 
-    // ---- one-off: pin the text, allocate buffers (not part of "encode") ----
+    // ---- one-off: pin the text (not part of "encode") ----
     auto t0 = Clock::now();
-    CUDA_CHECK(cudaHostRegister(const_cast<char *>(text.data()), n_bytes, cudaHostRegisterDefault));
+    CUDA_CHECK(cudaHostRegister(const_cast<char *>(text.data()), std::max<size_t>(n_bytes, 1), cudaHostRegisterDefault));
     tm.pin = ms_since(t0);
 
+    // ---- one-off: pinned host offsets (+ order) for the whole input ----
     t0 = Clock::now();
     if (n_words + 1 > cap_words_)
     {
         cudaFreeHost(h_off_);
         cudaFreeHost(h_order_);
+        h_order_ = nullptr;
         CUDA_CHECK(cudaMallocHost(&h_off_, (n_words + 1) * sizeof(uint32_t)));
-        CUDA_CHECK(cudaMallocHost(&h_order_, (n_words + 1) * sizeof(uint32_t)));
-        cudaFree(d_off_);
-        cudaFree(d_count_);
-        cudaFree(d_order_);
-        cudaFree(d_long_);
-        CUDA_CHECK(cudaMalloc(&d_off_, (n_words + 1) * sizeof(uint32_t)));
-        CUDA_CHECK(cudaMalloc(&d_count_, (n_words + 1) * sizeof(uint32_t)));
-        CUDA_CHECK(cudaMalloc(&d_order_, (n_words + 1) * sizeof(uint32_t)));
-        CUDA_CHECK(cudaMalloc(&d_long_, (n_words + 1) * sizeof(uint32_t)));
         cap_words_ = n_words + 1;
+        cap_order_ = 0;
     }
-    grow_device(d_text_, cap_text_, n_bytes + 1);
-    grow_device(d_scratch_, cap_scratch_, n_bytes + 1);
+    if (sort_by_length && cap_order_ < n_words + 1)
+    {
+        cudaFreeHost(h_order_);
+        CUDA_CHECK(cudaMallocHost(&h_order_, (n_words + 1) * sizeof(uint32_t)));
+        cap_order_ = n_words + 1;
+    }
     tm.alloc = ms_since(t0);
 
-    // ---- pack (CPU): offsets, contiguity check, long-word list ----
+    // ---- pack (CPU): offsets, contiguity check, long words; one parallel pass ----
     t0 = Clock::now();
-    // One parallel pass: offsets, contiguity check, and each thread's long words (in order).
     bool contiguous = true;
     const int PT = omp_get_max_threads();
     std::vector<std::vector<uint32_t>> long_part(PT);
@@ -617,32 +627,23 @@ void CudaEncoder::encode(const std::string &text, const Span *words, size_t n_wo
         contiguous = false;
     if (!contiguous)
         throw std::runtime_error("words do not cover the text contiguously");
-    std::vector<uint32_t> long_idx;
-    std::vector<unsigned long long> ws_off;
-    size_t ws_need = 0;
+    std::vector<uint32_t> long_idx; // global word indices, increasing
     for (const auto &part : long_part)
-        for (uint32_t i : part)
-        {
-            long_idx.push_back(i);
-            ws_off.push_back(ws_need);
-            if (words[i].length > size_t(SMEM_WORD))
-                ws_need += 3 * words[i].length + 1;
-        }
+        long_idx.insert(long_idx.end(), part.begin(), part.end());
     st.n_long = long_idx.size();
     st.n_short = n_words - st.n_long;
     tm.pack = ms_since(t0);
 
-    // ---- D34: counting sort of the word indices by length (short words only matter) ----
+    // ---- D34: counting sort of the word indices by length (single batch only) ----
     if (sort_by_length)
     {
         t0 = Clock::now();
         const int B = SHORT_MAX + 2; // bucket = min(len, threshold+1); long words sort last
-        const int T = omp_get_max_threads();
-        std::vector<size_t> hist(size_t(T) * B, 0);
-#pragma omp parallel num_threads(T)
+        std::vector<size_t> hist(size_t(PT) * B, 0);
+#pragma omp parallel num_threads(PT)
         {
             const int t = omp_get_thread_num();
-            const size_t lo = n_words * t / T, hi = n_words * (t + 1) / T;
+            const size_t lo = n_words * t / PT, hi = n_words * (t + 1) / PT;
             size_t *h = &hist[size_t(t) * B];
             for (size_t i = lo; i < hi; i++)
                 h[std::min<size_t>(words[i].length, long_threshold + 1)]++;
@@ -651,7 +652,7 @@ void CudaEncoder::encode(const std::string &text, const Span *words, size_t n_wo
             {
                 size_t run = 0;
                 for (int b = 0; b < B; b++)
-                    for (int u = 0; u < T; u++)
+                    for (int u = 0; u < PT; u++)
                     {
                         const size_t c = hist[size_t(u) * B + b];
                         hist[size_t(u) * B + b] = run;
@@ -664,85 +665,141 @@ void CudaEncoder::encode(const std::string &text, const Span *words, size_t n_wo
         tm.sort = ms_since(t0);
     }
 
-    // ---- per-input device buffers that depend on the long words ----
+    // ---- batch plan: sizes of the largest batch, so every device buffer is allocated once ----
+    const size_t n_batches = (n_words + batch_words - 1) / batch_words;
+    size_t max_bytes = 1, max_long = 1, max_ws = 1;
     {
-        auto ta = Clock::now();
-        grow_device(d_long_ws_off_, cap_long_, std::max<size_t>(1, ws_off.size()));
-        grow_device(d_ws_, cap_ws_, std::max<size_t>(1, ws_need));
-        tm.alloc += ms_since(ta);
+        size_t li = 0;
+        for (size_t b = 0; b < n_batches; b++)
+        {
+            const size_t w0 = b * batch_words, w1 = std::min(n_words, w0 + batch_words);
+            max_bytes = std::max<size_t>(max_bytes, h_off_[w1] - h_off_[w0]);
+            size_t nl = 0, ws = 0;
+            for (; li < long_idx.size() && long_idx[li] < w1; li++, nl++)
+                if (words[long_idx[li]].length > size_t(SMEM_WORD))
+                    ws += 3 * words[long_idx[li]].length + 1;
+            max_long = std::max(max_long, nl);
+            max_ws = std::max(max_ws, ws);
+        }
     }
+
+    t0 = Clock::now();
+    const size_t bw1 = batch_words + 1;
+    grow_device(d_text_, cap_text_, max_bytes + 1);
+    grow_device(d_scratch_, cap_scratch_, max_bytes + 1);
+    grow_device(d_ids_, cap_dids_, max_bytes + 1); // a word has at most as many tokens as bytes
+    grow_device(d_off_, cap_doff_, bw1);
+    grow_device(d_count_, cap_dcount_, bw1);
+    if (sort_by_length)
+        grow_device(d_order_, cap_dorder_, bw1);
+    grow_device(d_long_, cap_long_, max_long);
+    grow_device(d_long_ws_off_, cap_long_ws_, max_long);
+    grow_device(d_ws_, cap_ws_, max_ws);
+    grow_device(d_scan_tmp_, cap_scan_, scan_temp_size(bw1) + 1);
+    if (batched && cap_ids_ < n_bytes + 1) // unknown total: upper bound = bytes
+    {
+        cudaFreeHost(h_ids_);
+        CUDA_CHECK(cudaMallocHost(&h_ids_, (n_bytes + 1) * sizeof(int32_t)));
+        cap_ids_ = n_bytes + 1;
+    }
+    tm.alloc += ms_since(t0);
 
     cudaEvent_t e[8];
     for (auto &x : e)
         CUDA_CHECK(cudaEventCreate(&x));
-
-    // ---- H2D ----
-    CUDA_CHECK(cudaEventRecord(e[0]));
-    CUDA_CHECK(cudaMemcpyAsync(d_text_, text.data(), n_bytes, cudaMemcpyHostToDevice));
-    CUDA_CHECK(cudaMemcpyAsync(d_off_, h_off_, (n_words + 1) * sizeof(uint32_t), cudaMemcpyHostToDevice));
-    if (sort_by_length)
-        CUDA_CHECK(cudaMemcpyAsync(d_order_, h_order_, n_words * sizeof(uint32_t), cudaMemcpyHostToDevice));
-    if (!long_idx.empty())
-    {
-        CUDA_CHECK(cudaMemcpyAsync(d_long_, long_idx.data(), long_idx.size() * sizeof(uint32_t),
-                                   cudaMemcpyHostToDevice));
-        CUDA_CHECK(cudaMemcpyAsync(d_long_ws_off_, ws_off.data(), ws_off.size() * sizeof(unsigned long long),
-                                   cudaMemcpyHostToDevice));
-    }
-    CUDA_CHECK(cudaMemsetAsync(d_count_ + n_words, 0, sizeof(uint32_t)));
-    CUDA_CHECK(cudaMemsetAsync(d_stats_, 0, 2 * sizeof(unsigned long long)));
-    CUDA_CHECK(cudaEventRecord(e[1]));
-
-    // ---- kernels ----
+    CUDA_CHECK(cudaMemset(d_stats_, 0, 2 * sizeof(unsigned long long)));
     const Slot *T = static_cast<const Slot *>(d_table_);
-    if (n_words)
-        k_short<<<unsigned((n_words + 255) / 256), 256>>>(
-            reinterpret_cast<const unsigned char *>(d_text_), d_off_, sort_by_length ? d_order_ : nullptr, n_words,
-            long_threshold, T, d_scratch_, d_count_);
-    CUDA_CHECK(cudaGetLastError());
-    CUDA_CHECK(cudaEventRecord(e[2]));
-    if (!long_idx.empty())
-        k_long<<<unsigned(long_idx.size()), LONG_BLOCK>>>(reinterpret_cast<const unsigned char *>(d_text_), d_off_,
-                                                          d_long_, d_long_ws_off_, d_ws_, T, d_scratch_, d_count_,
-                                                          d_stats_);
-    CUDA_CHECK(cudaGetLastError());
-    CUDA_CHECK(cudaEventRecord(e[3]));
-    device_exclusive_scan(d_count_, n_words + 1); // d_count_[i] = position, [n] = total
-    CUDA_CHECK(cudaEventRecord(e[4]));
+    std::vector<uint32_t> blong;
+    std::vector<unsigned long long> bws;
+    std::vector<double> latency;
+    size_t out_pos = 0, li = 0;
 
-    uint32_t total = 0;
-    CUDA_CHECK(cudaMemcpy(&total, d_count_ + n_words, sizeof(uint32_t), cudaMemcpyDeviceToHost));
-    n_ids_ = total;
-    if (total + 1 > cap_ids_)
+    for (size_t b = 0; b < n_batches; b++)
     {
-        // Rare (first call / bigger input): allocation inside the timed region is excluded below.
-        auto ta = Clock::now();
-        cudaFree(d_ids_);
-        cudaFreeHost(h_ids_);
-        CUDA_CHECK(cudaMalloc(&d_ids_, (size_t(total) + 1) * sizeof(int32_t)));
-        CUDA_CHECK(cudaMallocHost(&h_ids_, (size_t(total) + 1) * sizeof(int32_t)));
-        cap_ids_ = size_t(total) + 1;
-        tm.alloc += ms_since(ta);
-    }
-    CUDA_CHECK(cudaEventRecord(e[5]));
-    if (n_words)
-        k_compact<<<unsigned((n_words + 255) / 256), 256>>>(d_off_, d_count_, n_words, d_scratch_, d_ids_);
-    CUDA_CHECK(cudaGetLastError());
-    CUDA_CHECK(cudaEventRecord(e[6]));
-    CUDA_CHECK(cudaMemcpyAsync(h_ids_, d_ids_, size_t(total) * sizeof(int32_t), cudaMemcpyDeviceToHost));
-    CUDA_CHECK(cudaEventRecord(e[7]));
-    CUDA_CHECK(cudaEventSynchronize(e[7]));
+        const size_t w0 = b * batch_words, w1 = std::min(n_words, w0 + batch_words), nb = w1 - w0;
+        const uint32_t base = h_off_[w0];
+        const size_t bytes = h_off_[w1] - base;
+        blong.clear();
+        bws.clear();
+        size_t ws = 0;
+        for (; li < long_idx.size() && long_idx[li] < w1; li++)
+        {
+            blong.push_back(uint32_t(long_idx[li] - w0));
+            bws.push_back(ws);
+            if (words[long_idx[li]].length > size_t(SMEM_WORD))
+                ws += 3 * words[long_idx[li]].length + 1;
+        }
 
-    tm.h2d = ms_between(e[0], e[1]);
-    tm.k_short = ms_between(e[1], e[2]);
-    tm.k_long = ms_between(e[2], e[3]);
-    tm.scan = ms_between(e[3], e[4]);
-    tm.compact = ms_between(e[5], e[6]);
-    tm.d2h = ms_between(e[6], e[7]);
+        // H2D
+        CUDA_CHECK(cudaEventRecord(e[0]));
+        CUDA_CHECK(cudaMemcpyAsync(d_text_, text.data() + base, bytes, cudaMemcpyHostToDevice));
+        CUDA_CHECK(cudaMemcpyAsync(d_off_, h_off_ + w0, (nb + 1) * sizeof(uint32_t), cudaMemcpyHostToDevice));
+        if (sort_by_length)
+            CUDA_CHECK(cudaMemcpyAsync(d_order_, h_order_, nb * sizeof(uint32_t), cudaMemcpyHostToDevice));
+        if (!blong.empty())
+        {
+            CUDA_CHECK(cudaMemcpyAsync(d_long_, blong.data(), blong.size() * sizeof(uint32_t), cudaMemcpyHostToDevice));
+            CUDA_CHECK(cudaMemcpyAsync(d_long_ws_off_, bws.data(), bws.size() * sizeof(unsigned long long),
+                                       cudaMemcpyHostToDevice));
+        }
+        CUDA_CHECK(cudaMemsetAsync(d_count_ + nb, 0, sizeof(uint32_t)));
+        CUDA_CHECK(cudaEventRecord(e[1]));
+
+        // kernels
+        k_short<<<unsigned((nb + 255) / 256), 256>>>(reinterpret_cast<const unsigned char *>(d_text_), d_off_,
+                                                     sort_by_length ? d_order_ : nullptr, nb, base, long_threshold, T,
+                                                     d_scratch_, d_count_);
+        CUDA_CHECK(cudaGetLastError());
+        CUDA_CHECK(cudaEventRecord(e[2]));
+        if (!blong.empty())
+            k_long<<<unsigned(blong.size()), LONG_BLOCK>>>(reinterpret_cast<const unsigned char *>(d_text_), d_off_,
+                                                           d_long_, d_long_ws_off_, base, d_ws_, T, d_scratch_,
+                                                           d_count_, d_stats_);
+        CUDA_CHECK(cudaGetLastError());
+        CUDA_CHECK(cudaEventRecord(e[3]));
+        device_exclusive_scan(d_count_, nb + 1, d_scan_tmp_);
+        CUDA_CHECK(cudaEventRecord(e[4]));
+
+        uint32_t total = 0;
+        CUDA_CHECK(cudaMemcpy(&total, d_count_ + nb, sizeof(uint32_t), cudaMemcpyDeviceToHost));
+        if (!batched && cap_ids_ < size_t(total) + 1) // single batch: exact size, known now
+        {
+            auto ta = Clock::now();
+            cudaFreeHost(h_ids_);
+            CUDA_CHECK(cudaMallocHost(&h_ids_, (size_t(total) + 1) * sizeof(int32_t)));
+            cap_ids_ = size_t(total) + 1;
+            tm.alloc += ms_since(ta);
+        }
+        CUDA_CHECK(cudaEventRecord(e[5]));
+        k_compact<<<unsigned((nb + 255) / 256), 256>>>(d_off_, d_count_, nb, base, d_scratch_, d_ids_);
+        CUDA_CHECK(cudaGetLastError());
+        CUDA_CHECK(cudaEventRecord(e[6]));
+        CUDA_CHECK(cudaMemcpyAsync(h_ids_ + out_pos, d_ids_, size_t(total) * sizeof(int32_t), cudaMemcpyDeviceToHost));
+        CUDA_CHECK(cudaEventRecord(e[7]));
+        CUDA_CHECK(cudaEventSynchronize(e[7]));
+
+        const double h2d = ms_between(e[0], e[1]), ks = ms_between(e[1], e[2]), kl = ms_between(e[2], e[3]),
+                     sc = ms_between(e[3], e[4]), cp = ms_between(e[5], e[6]), d2h = ms_between(e[6], e[7]);
+        tm.h2d += h2d;
+        tm.k_short += ks;
+        tm.k_long += kl;
+        tm.scan += sc;
+        tm.compact += cp;
+        tm.d2h += d2h;
+        latency.push_back(h2d + ks + kl + sc + cp + d2h);
+        out_pos += total;
+    }
+    n_ids_ = out_pos;
+
     unsigned long long s[2];
     CUDA_CHECK(cudaMemcpy(s, d_stats_, sizeof(s), cudaMemcpyDeviceToHost));
     st.long_rounds = s[0];
     st.long_eq_rounds = s[1];
+    st.batches = n_batches;
+    st.batch_words = batch_words;
+    std::sort(latency.begin(), latency.end());
+    st.batch_ms_median = latency.empty() ? 0 : latency[latency.size() / 2];
+    st.batch_ms_max = latency.empty() ? 0 : latency.back();
     for (auto &x : e)
         cudaEventDestroy(x);
     CUDA_CHECK(cudaHostUnregister(const_cast<char *>(text.data())));
