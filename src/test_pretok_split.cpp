@@ -143,10 +143,12 @@ static void check_file(const std::string &path)
 
     // (b) whole-file parallel pretokenize
     const auto ref = Tokenizer::pretokenize(text);
+    size_t total_cuts = 0;
     for (int P : {2, 4, 8, 16})
     {
         std::vector<size_t> cuts;
         const auto par = pretokenize_parallel(text, P, &cuts);
+        total_cuts += cuts.size();
         size_t d;
         bool ok = same_spans(ref, par, &d);
         std::printf("  P=%-2d cuts used %-3zu spans %zu vs %zu  %s\n", P, cuts.size(), par.size(), ref.size(),
@@ -157,6 +159,9 @@ static void check_file(const std::string &path)
             g_fail++;
         }
     }
+    if (total_cuts == 0)
+        std::printf("  NOTE: pretokenize_parallel did not cut anything (still the sequential fallback, or\n"
+                    "        is_safe_cut found no cut) -- \"ok\" above does NOT mean it runs in parallel\n");
 }
 
 int main(int argc, char **argv)
