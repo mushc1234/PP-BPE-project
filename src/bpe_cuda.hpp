@@ -34,6 +34,19 @@ struct CudaTimes
     double sort = 0;     // CPU counting sort by length (D34; in "encode" when used)
 };
 
+// Which merge kernel encodes the words.
+//   Hybrid   (default) k_short (thread per word <= threshold) + k_long (block per longer word).
+//   BlockBPE every word goes to k_blockbpe: one block per word, BlockBPE's Algorithm 1 as in
+//            github.com/venugopalkadamba/gpu-tokenizer (gputok_blockbpe_optimized.cu, Apache-2.0):
+//            per round a shared-memory tree argmin over (rank, position), merge the single left-most
+//            best pair, shift the rest left by one. Same pack / H2D / scan / compact / D2H as Hybrid,
+//            so the comparison isolates the kernel design.
+enum class GpuKernel
+{
+    Hybrid,
+    BlockBPE
+};
+
 struct CudaStats
 {
     size_t n_short = 0, n_long = 0;
@@ -71,6 +84,12 @@ public:
     size_t num_ids() const { return n_ids_; }
 
     HashStats hash_stats;
+
+    // Kernel choice; set before encode(). bbpe_block: threads per block of k_blockbpe (128, 256,
+    // 512 or 1024; 512 is the reference repo's BLOCK_SIZE). With BlockBPE, long_threshold and
+    // sort_by_length are ignored (every word is "long"); its rounds are reported as long_rounds.
+    GpuKernel kernel = GpuKernel::Hybrid;
+    int bbpe_block = 512;
 
 private:
     void free_buffers();
