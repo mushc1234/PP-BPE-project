@@ -4,6 +4,7 @@
 //   pack     (CPU)  Span list -> uint32 offsets off[0..n] (words are contiguous), list of long words
 //   k_short         one thread per word with length <= threshold: naive merge loop in a local array
 //   k_long          one block per long word: block min-reduction + block prefix scan per merge round
+//   k_blockbpe      (--kernel blockbpe, replaces both) one block per word, BlockBPE Algorithm 1
 //   Both kernels write word i's tokens to scratch[off[i] ..] (a word has at most as many tokens as
 //   bytes, so the regions never overlap) and its token count to count[i].
 //   scan            exclusive scan of count[0..n] -> output position of every word, count[n] = total
@@ -360,6 +361,134 @@ __global__ void __launch_bounds__(LONG_BLOCK)
     }
 }
 
+// BlockBPE (--kernel blockbpe): one block of BB threads per word, every word. Ported from
+// bpe_merge_kernel_blockbpe in github.com/venugopalkadamba/gpu-tokenizer,
+// gputok_blockbpe_optimized.cu (Apache-2.0), which implements Algorithm 1 of BlockBPE
+// (arXiv:2507.11941). Kept as in the reference:
+//   - each thread looks up a strided subset of pairs and keeps its lowest (rank, position)
+//   - shared-memory tree argmin over (rank, position), ties -> left-most position
+//   - thread 0 looks the best pair up again for its result token
+//   - exactly one merge per round (the left-most occurrence), then a double-buffered shift left by one
+// Changed for our pipeline:
+//   - input: our pretokenized words (bytes -> ids via c_byte_id) instead of fixed 2048-token chunks
+//     of un-pretokenized text, so the output equals bpe_seq --algo naive (D31 checker applies)
+//   - hash table: our open-addressing table (lookup()) instead of cuco::static_map
+//   - words longer than SMEM_WORD use the global workspace of k_long instead of being skipped
+//   - output: scratch / count like k_short and k_long, so scan + compact are shared
+// Merging one left-most occurrence per round gives the same ids as merging all occurrences of the
+// best pair left to right (what encode_word does): a pair created by the merge has a larger rank.
+template <int BB>
+__global__ void __launch_bounds__(BB)
+    k_blockbpe(const unsigned char *__restrict__ text, const uint32_t *__restrict__ off,
+               const uint32_t *__restrict__ word_idx, const unsigned long long *__restrict__ ws_off, uint32_t base,
+               int32_t *__restrict__ ws, const Slot *__restrict__ T, int32_t *__restrict__ scratch,
+               uint32_t *__restrict__ count, unsigned long long *stats)
+{
+    __shared__ int s_buf[2 * SMEM_WORD];
+    __shared__ int s_rank[BB];
+    __shared__ int s_pos[BB];
+    __shared__ int s_res;
+
+    const int tid = threadIdx.x;
+    const uint32_t i = word_idx[blockIdx.x];
+    const uint32_t o = off[i] - base;
+    int n = int(off[i + 1] - off[i]);
+    int *cur, *nxt;
+    if (n <= SMEM_WORD)
+    {
+        cur = s_buf;
+        nxt = s_buf + SMEM_WORD;
+    }
+    else
+    {
+        int32_t *w = ws + ws_off[blockIdx.x]; // 3n + 1 ints reserved (same plan as k_long)
+        cur = w;
+        nxt = w + n;
+    }
+    for (int k = tid; k < n; k += BB)
+        cur[k] = c_byte_id[text[o + k]];
+    __syncthreads();
+
+    unsigned long long rounds = 0;
+    while (n >= 2)
+    {
+        // 1. local best (rank, position) over a strided subset of pairs
+        int best = INT_MAX, bpos = -1;
+        for (int k = tid; k + 1 < n; k += BB)
+        {
+            int r, res;
+            if (lookup(T, pair_key(cur[k], cur[k + 1]), r, res) && r < best)
+            {
+                best = r;
+                bpos = k;
+            }
+        }
+        // 2. block-wide tree argmin, ties -> left-most valid position
+        s_rank[tid] = best;
+        s_pos[tid] = bpos;
+        __syncthreads();
+        for (int stride = BB / 2; stride > 0; stride >>= 1)
+        {
+            if (tid < stride)
+            {
+                const int r1 = s_rank[tid], p1 = s_pos[tid], r2 = s_rank[tid + stride], p2 = s_pos[tid + stride];
+                if (r2 < r1 || (r2 == r1 && p2 >= 0 && (p1 < 0 || p2 < p1)))
+                {
+                    s_rank[tid] = r2;
+                    s_pos[tid] = p2;
+                }
+            }
+            __syncthreads();
+        }
+        const int best_rank = s_rank[0], best_pos = s_pos[0];
+        // 3. no mergeable pair left (uniform: every thread reads the same s_rank[0])
+        if (best_pos < 0 || best_rank == INT_MAX)
+            break;
+        // 4. result token of the best pair
+        if (tid == 0)
+        {
+            int r, res;
+            s_res = lookup(T, pair_key(cur[best_pos], cur[best_pos + 1]), r, res) ? res : cur[best_pos];
+        }
+        __syncthreads();
+        // 5. double-buffered shift: best_pos gets the merged token, best_pos + 1 is dropped
+        const int res = s_res;
+        for (int k = tid; k < n; k += BB)
+        {
+            if (k == best_pos + 1)
+                continue;
+            nxt[k <= best_pos ? k : k - 1] = k == best_pos ? res : cur[k];
+        }
+        __syncthreads(); // nxt complete; everyone done reading cur, s_rank, s_pos, s_res
+        int *t = cur;
+        cur = nxt;
+        nxt = t;
+        n--;
+        rounds++;
+    }
+    for (int k = tid; k < n; k += BB)
+        scratch[o + k] = cur[k];
+    if (tid == 0)
+    {
+        count[i] = uint32_t(n);
+        atomicAdd(&stats[0], rounds);
+    }
+}
+
+void launch_blockbpe(int bb, unsigned grid, const unsigned char *text, const uint32_t *off, const uint32_t *idx,
+                     const unsigned long long *ws_off, uint32_t base, int32_t *ws, const Slot *T, int32_t *scratch,
+                     uint32_t *count, unsigned long long *stats)
+{
+    switch (bb)
+    {
+    case 128: k_blockbpe<128><<<grid, 128>>>(text, off, idx, ws_off, base, ws, T, scratch, count, stats); break;
+    case 256: k_blockbpe<256><<<grid, 256>>>(text, off, idx, ws_off, base, ws, T, scratch, count, stats); break;
+    case 512: k_blockbpe<512><<<grid, 512>>>(text, off, idx, ws_off, base, ws, T, scratch, count, stats); break;
+    case 1024: k_blockbpe<1024><<<grid, 1024>>>(text, off, idx, ws_off, base, ws, T, scratch, count, stats); break;
+    default: throw std::runtime_error("--bbpe-block must be 128, 256, 512 or 1024");
+    }
+}
+
 // Device-wide exclusive scan, pass 1: scan each tile of SCAN_TILE elements, write tile totals.
 __global__ void __launch_bounds__(SCAN_BLOCK) k_scan_tiles(uint32_t *a, size_t n, uint32_t *tile_sums)
 {
@@ -593,7 +722,15 @@ size_t CudaEncoder::self_test(const Tokenizer &tok)
 void CudaEncoder::encode(const std::string &text, const Span *words, size_t n_words, int long_threshold,
                          bool sort_by_length, size_t batch_words, CudaTimes &tm, CudaStats &st)
 {
-    if (long_threshold < 1 || long_threshold > SHORT_MAX)
+    const bool bbpe = kernel == GpuKernel::BlockBPE;
+    if (bbpe)
+    {
+        if (bbpe_block != 128 && bbpe_block != 256 && bbpe_block != 512 && bbpe_block != 1024)
+            throw std::runtime_error("bbpe_block must be 128, 256, 512 or 1024");
+        long_threshold = 0; // every word goes to k_blockbpe
+        sort_by_length = false;
+    }
+    else if (long_threshold < 1 || long_threshold > SHORT_MAX)
         throw std::runtime_error("long_threshold must be in [1, 64]");
     if (text.size() >= (size_t(1) << 32) || n_words >= (size_t(1) << 32))
         throw std::runtime_error("input too large for 32-bit offsets");
@@ -772,12 +909,18 @@ void CudaEncoder::encode(const std::string &text, const Span *words, size_t n_wo
         CUDA_CHECK(cudaEventRecord(e[1]));
 
         // kernels
-        k_short<<<unsigned((nb + 255) / 256), 256>>>(reinterpret_cast<const unsigned char *>(d_text_), d_off_,
+        if (bbpe) // no k_short: words of length 0 (if any) still need count = 0; timed in the k_short slot
+            CUDA_CHECK(cudaMemsetAsync(d_count_, 0, nb * sizeof(uint32_t)));
+        else
+            k_short<<<unsigned((nb + 255) / 256), 256>>>(reinterpret_cast<const unsigned char *>(d_text_), d_off_,
                                                      sort_by_length ? d_order_ : nullptr, nb, base, long_threshold, T,
                                                      d_scratch_, d_count_);
         CUDA_CHECK(cudaGetLastError());
         CUDA_CHECK(cudaEventRecord(e[2]));
-        if (!blong.empty())
+        if (bbpe && !blong.empty())
+            launch_blockbpe(bbpe_block, unsigned(blong.size()), reinterpret_cast<const unsigned char *>(d_text_), d_off_,
+                            d_long_, d_long_ws_off_, base, d_ws_, T, d_scratch_, d_count_, d_stats_);
+        else if (!blong.empty())
             k_long<<<unsigned(blong.size()), LONG_BLOCK>>>(reinterpret_cast<const unsigned char *>(d_text_), d_off_,
                                                            d_long_, d_long_ws_off_, base, d_ws_, T, d_scratch_,
                                                            d_count_, d_stats_);

@@ -2,6 +2,9 @@
 //
 // Usage: bpe_cuda <input.txt> [-o ids.bin] [--threads N] [--pretok seq|par] [--long-threshold K]
 //                 [--sort none|length] [--batch-words N] [--pageable] [--no-selftest] [--vocab path] [--merges path]
+//                 [--kernel hybrid|blockbpe] [--bbpe-block 128|256|512|1024]
+//   --kernel blockbpe: every word is encoded by k_blockbpe (one block per word, BlockBPE Algorithm 1,
+//   ported from github.com/venugopalkadamba/gpu-tokenizer); --long-threshold and --sort are ignored.
 //   Same output (ids.bin) as `bpe_seq --algo naive`, byte for byte.
 //   Timing lines: pretokenize / encode / total as bpe_seq (bench.sh works); encode = pack + H2D +
 //   kernels + D2H (+ sort). One-off costs (CUDA context, table upload, pinning, allocation) are
@@ -32,7 +35,8 @@ static double ms_since(Clock::time_point t0)
 
 int main(int argc, char **argv)
 {
-    std::string input, out_path, pretok = "par", sort = "none";
+    std::string input, out_path, pretok = "par", sort = "none", kernel = "hybrid";
+    int bbpe_block = 512;
     std::string vocab = "data/gpt2/vocab.json", merges = "data/gpt2/merges.txt";
     int threads = omp_get_max_threads(), long_threshold = 64;
     size_t batch_words = 0; // 0 = whole input in one batch
@@ -55,6 +59,10 @@ int main(int argc, char **argv)
             sort = argv[++i];
         else if (!strcmp(argv[i], "--batch-words") && i + 1 < argc)
             batch_words = std::strtoull(argv[++i], nullptr, 10);
+        else if (!strcmp(argv[i], "--kernel") && i + 1 < argc)
+            kernel = argv[++i];
+        else if (!strcmp(argv[i], "--bbpe-block") && i + 1 < argc)
+            bbpe_block = std::atoi(argv[++i]);
         else if (!strcmp(argv[i], "--pageable"))
             pinned = false;
         else if (!strcmp(argv[i], "--no-selftest"))
@@ -63,11 +71,13 @@ int main(int argc, char **argv)
             input = argv[i];
     }
     if (input.empty() || threads < 1 || (pretok != "seq" && pretok != "par") || (sort != "none" && sort != "length") ||
-        long_threshold < 1 || long_threshold > 64)
+        long_threshold < 1 || long_threshold > 64 || (kernel != "hybrid" && kernel != "blockbpe") ||
+        (bbpe_block != 128 && bbpe_block != 256 && bbpe_block != 512 && bbpe_block != 1024))
     {
         std::cerr << "usage: " << argv[0]
                   << " <input.txt> [-o ids.bin] [--threads N] [--pretok seq|par] [--long-threshold 1..64]"
-                     " [--sort none|length] [--batch-words N] [--pageable] [--no-selftest] [--vocab p] [--merges p]\n";
+                     " [--sort none|length] [--batch-words N] [--pageable] [--no-selftest] [--vocab p] [--merges p]"
+                     " [--kernel hybrid|blockbpe] [--bbpe-block 128|256|512|1024]\n";
         return 1;
     }
 
@@ -89,6 +99,8 @@ int main(int argc, char **argv)
         double t_ctx = ms_since(t0);
         t0 = Clock::now();
         CudaEncoder enc(tok, pinned);
+        enc.kernel = kernel == "blockbpe" ? GpuKernel::BlockBPE : GpuKernel::Hybrid;
+        enc.bbpe_block = bbpe_block;
         double t_table = ms_since(t0);
         if (selftest && enc.self_test(tok) != 0)
             throw std::runtime_error("GPU hash table self-test failed");
@@ -117,8 +129,13 @@ int main(int argc, char **argv)
         cudaGetDeviceProperties(&prop, 0);
         std::printf("algorithm  : cuda (%s, sm_%d%d)\n", prop.name, prop.major, prop.minor);
         std::printf("pretok mode: %s, %d CPU threads\n", pretok.c_str(), threads);
-        std::printf("long words : > %d bytes -> block kernel; sort: %s; host memory: %s\n", long_threshold, sort.c_str(),
-                    pinned ? "pinned" : "pageable");
+        if (kernel == "blockbpe")
+            std::printf("kernel     : blockbpe (every word -> one block of %d threads; k_long column = k_blockbpe); "
+                        "host memory: %s\n",
+                        bbpe_block, pinned ? "pinned" : "pageable");
+        else
+            std::printf("long words : > %d bytes -> block kernel; sort: %s; host memory: %s\n", long_threshold,
+                        sort.c_str(), pinned ? "pinned" : "pageable");
         std::printf("hash table : %zu slots, %zu entries, load %.3f, max probe %d, avg probes hit %.3f / miss %.3f\n",
                     hs.slots, hs.entries, hs.load_factor, hs.max_probe, hs.avg_probe_hit, hs.avg_probe_miss);
         std::printf("bytes      : %zu\n", text.size());
