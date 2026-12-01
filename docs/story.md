@@ -55,7 +55,7 @@
 | 實驗 | 回答的問題 | 狀態 |
 |---|---|---|
 | E1 OpenMP 擴展性：thread × schedule × chunk，與 Amdahl 比較 | OpenMP 加速多少 | 🔶（只量了 6 threads、guided；thread 1 到 6 的掃描未做；組員在 2080 Ti 上有完整數據） |
-| E2 負載平衡：每個 thread 的計時 | 預測的 1.0 到 1.1 是否成立 | 🔶（單次量測 imbalance 1.134，各 thread 工作量相同但時間不同，疑似 hyper-thread，未驗證） |
+| E2 負載平衡：每個 thread 的計時 | 預測的 1.0 到 1.1 是否成立 | 🔶（單次量測 imbalance 1.134，各 thread 工作量相同但時間不同；hyper-thread 假設已被 `probe_ht.sh` 排除，原因未明） |
 | E3 GPU 對 CPU 的交叉點：序列長度（我們以單一長 string 為主） | 提案主結論 | ✅（`server-results.md`：OpenMP 約 2.1K、CUDA e2e 約 4.7K token 勝過循序，約 21K token 起 CUDA 勝過 OpenMP；batch 維度未做） |
 | E4 時間拆解：pretokenize、H2D、kernel、D2H | 時間花在哪 | 🔶（pretokenize / encode / pin 的拆解已有；GPU 內部拆解只有 test 切分的單次量測） |
 | E5（加分）flat-array 對 linked-list、warp 對 block | 資料結構取捨 | ⬜ |
@@ -88,12 +88,12 @@ speedup 的基準用最快的 sequential（真實文字上是 **naive**）。
 |---|---|---|
 | 3.2、3.3 節寫「依空白切 word」 | 要與 tiktoken 一致必須用 GPT-2 regex | 報告用一句話說明：沿用 Sennrich 的 merge，採用 GPT-2 的 byte-level 與 pre-tokenization |
 | 第 2 節：word 長度差異大，static 會讓很多 thread 閒置 | 預測 static 的不平衡只有 1% 到 14%（`analyze_words.py`），最長 word 34 bytes | 與前提相反；待 E2 實測，成立的話當作發現 |
-| 第 6 節：預期 OpenMP 近乎線性擴展 | pretokenize 循序約 8%（Amdahl 上限 6 thread 約 4.4 倍、12 thread 約 6.4 倍），server 疑似只有 6 個實體核心 | 預期改為次線性，並預先說明原因 |
+| 第 6 節：預期 OpenMP 近乎線性擴展 | pretokenize 循序約 8%（Amdahl 上限 6 thread 約 4.4 倍、12 thread 約 6.4 倍），server 的 6 個 CPU 實測為獨立核心 | 預期改為次線性，並預先說明原因 |
 | 3.1 節稱 O(n log n) 為 optimized | 真實文字上它比 O(n²) 慢約 1.4 倍，交叉點約 10 bytes | 直接報告為結果 |
 | 第 1 節：CPU 前處理 increasingly exposed as a bottleneck，引用 [1] 的 1.47 到 7.11 倍 | 那個倍率是增加整體 CPU 核心的效果，tokenization 占 TTFT 約 80% 只出現在長 context、大 batch | 措辭限定情境 |
 | 3.3 節：短 word 用 warp、長 word 用 block | WikiText 幾乎沒有長 word | 效果可能只在合成長 word 資料上出現，不預設有益 |
 
 ## 8. 待確認
 - server 的 GPU：目前三次完整掃描的記錄（run3）是 **GTX 1060 6GB（sm_61，驅動 570.86 / CUDA 12.8），節點 cmpt047，i5-10500，6 個 CPU 配額**。先前有一次單次執行回報過另一張 GPU，報告不採用；之後每次實驗仍看 `.conditions.txt`。CUDA binary 的架構以 `cuobjdump --list-elf bin/bpe_cuda` 確認（尚未做）。
-- 仍未確認：GPU 是否與他人共用、實體核心數。
-- server 的 `run -c` 最多只能開 **6** 個核心（已確認），所以 thread 數測 1 到 6；Amdahl 上限看 6 thread 的約 4.4 倍即可，12 thread 的數字用不到。是否為 6 個實體核心仍未確認。
+- 仍未確認：GPU 是否與他人共用。
+- server 的 `run -c` 最多只能開 **6** 個核心（已確認），所以 thread 數測 1 到 6；Amdahl 上限看 6 thread 的約 4.4 倍即可，12 thread 的數字用不到。這 6 個 CPU 之間沒有 hyper-thread 共用（`probe_ht.sh`，15 對皆 0.99 到 1.02），可視為 6 個獨立核心；OpenMP 若偏離線性，原因不是 SMT。

@@ -17,7 +17,8 @@
 | `run -c` 上限 | 6 | 確定（使用者實測） |
 | GPU | NVIDIA GeForce GTX 1060 6GB（sm_61，驅動 570.86.10，6,144 MiB，執行時使用率 2%）；`bpe_cuda` 自己也回報 `GTX 1060 6GB, sm_61` | 確定（run3 的 `.conditions.txt`）；run1、run2 為推論（見上） |
 | 節點與 CPU | 節點 cmpt047；Intel Core i5-10500 @ 3.10 GHz，節點上顯示 12 個 CPU，`SLURM_CPUS_ON_NODE=6`，程式看得到 6 個 | 確定（run3） |
-| 其他 | 實體核心數、GPU 是否與他人共用未驗證。先前有一次單次執行（test 切分）回報過另一張 GPU，**本報告不採用該次數據** | 未驗證 |
+| 實體核心 | 配給的 6 個 CPU 之間沒有 hyper-thread 共用：用 `scripts/probe_ht.sh` 讓同一個單 thread 程式（約 4.4 秒）釘在任兩個 CPU 上同時跑，15 對的變慢倍率都是 0.99 到 1.02（共用核心預期約 1.4 以上）。KVM 內的 `lscpu` 看不出拓撲，所以用量的 | 確定（2026-12-01，一次量測，每對 3 次中位數） |
+| 其他 | GPU 是否與他人共用未驗證。先前有一次單次執行（test 切分）回報過另一張 GPU，**本報告不採用該次數據** | 未驗證 |
 | CUDA 的 binary | 先前沒有確認為哪個架構編譯；run3 在 GTX 1060 上能執行，所以含有 sm_61 的程式碼 | 推論 |
 | OpenMP | 6 threads，`--schedule guided`（預設 chunk），`--pretok par`（平行 pretokenize） | 確定（腳本內設定） |
 | CUDA | `--threads 6`（CPU 端 pretokenize 的 thread 數），`--no-selftest` | 確定（腳本內設定） |
@@ -97,7 +98,7 @@
 ## 限制與尚未驗證
 
 - 觀察 4、5 的「若改用循序 pretokenize」與「預先配置後的成本」是**推論**，尚未實測（可用 `bpe_omp --pretok seq` 驗證前者）。
-- OpenMP 各 thread 的時間不一致（先前單次量測：兩個約 12 ms、四個約 18 ms，工作量相同）疑似與硬體拓撲（hyper-thread）有關，**尚未驗證**。
+- OpenMP 各 thread 的時間不一致（先前單次量測：兩個約 12 ms、四個約 18 ms，工作量相同）原先疑似與 hyper-thread 有關，但 `probe_ht.sh` 顯示 6 個 CPU 之間沒有互相干擾（見環境表），**這個解釋不成立**；原因未明（可能是該次執行時其他使用者的負載、或 thread 的 CPU 頻率差異），需要時再用每個 thread 的計時多量幾次。
 - 輸入只有 WikiText 前綴（英文維基散文）；沒有程式碼、JSON 或長 word 的資料。CUDA 的長 word 路徑（超過 64 bytes）在這些輸入裡**完全沒被執行**，正確性待另外驗證。
 - 只量單次呼叫的延遲，沒有量多個請求同時進來的情況，也沒有與 GPU 推論同時競爭 CPU 的情況。
 - CUDA 的一次性成本（context、table 上傳約 400 ms）不計入；對只處理一次的任務，這比整個 tokenization 還貴。
