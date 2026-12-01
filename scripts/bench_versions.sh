@@ -50,7 +50,19 @@ TMPD=$(mktemp -d)
 trap 'rm -rf "$TMPD"' EXIT
 
 echo "# $(date '+%F %T')  host $(hostname)  cores $(nproc)  threads $THREADS  runs $RUNS  load $(cut -d' ' -f1-3 /proc/loadavg 2>/dev/null)"
-echo "# gpu: $(nvidia-smi --query-gpu=name,utilization.gpu --format=csv,noheader 2>/dev/null | head -1)"
+echo "# gpu (nvidia-smi): $(nvidia-smi --query-gpu=name,utilization.gpu --format=csv,noheader 2>/dev/null | head -1)"
+echo "# gpu (bpe_cuda)  : $(bin/bpe_cuda "$(ls data/workload/len_*.txt | head -1)" --no-selftest 2>&1 | grep '^algorithm' | head -1)"
+if [ -n "$CSV" ]; then
+    # Record the machine next to the CSV: which node and GPU the numbers came from.
+    {
+        echo "date: $(date '+%F %T')"
+        echo "host: $(hostname)   cores visible: $(nproc)   threads used: $THREADS   runs: $RUNS"
+        lscpu 2>/dev/null | grep -E 'Model name|Thread\(s\) per core|Core\(s\) per socket|^CPU\(s\)'
+        nvidia-smi --query-gpu=name,driver_version,memory.total,utilization.gpu --format=csv 2>&1
+        echo "bpe_cuda says: $(bin/bpe_cuda "$(ls data/workload/len_*.txt | head -1)" --no-selftest 2>&1 | grep '^algorithm' | head -1)"
+        env | grep -E '^SLURM_(JOB_ID|JOB_NODELIST|NODELIST|CPUS_PER_TASK|CPUS_ON_NODE)=' | tr '\n' ' '; echo
+    } > "${CSV%.csv}.conditions.txt"
+fi
 printf "%-11s %8s %-5s %10s %9s %9s %9s %9s\n" "file" "tokens" "ver" "pretok" "encode" "total" "e2e" "speedup"
 [ -n "$CSV" ] && echo "file,tokens,version,runs,pretok_ms,encode_ms,total_ms,e2e_ms,speedup" > "$CSV"
 
