@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 520" width="1080" height="520" font-family='system-ui, -apple-system, "Segoe UI", sans-serif' role="img" aria-labelledby="t d">
+<title id="t">Latency of one tokenization call against input length: sequential, OpenMP and CUDA</title>
+<desc id="d">Left: latency in milliseconds, log-log. Right: speedup over sequential; OpenMP breaks even near 2K tokens and CUDA near 5K tokens; at 100K tokens sequential takes 31.8 ms, OpenMP 7.7 ms, CUDA 3.7 ms.</desc>
+<rect width="1080" height="520" fill="#ffffff"/>
+<text x="24" y="34" font-size="18" font-weight="600" fill="#191919">Latency of one tokenization call vs input length</text>
+<text x="24" y="56" font-size="12" fill="#666666">WikiText-103 prefixes (GPT-2 tokens), one long string per call. Median of 20 runs. CUDA includes pinned-memory setup; context creation and table upload are excluded.</text>
+<line x1="24" y1="86" x2="46" y2="86" stroke="#257de0" stroke-width="2" stroke-linecap="round"/>
+<circle cx="35" cy="86" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="54" y="90" font-size="12" fill="#666666">Sequential</text>
+<line x1="152" y1="86" x2="174" y2="86" stroke="#f47230" stroke-width="2" stroke-linecap="round"/>
+<circle cx="163" cy="86" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="182" y="90" font-size="12" fill="#666666">OpenMP, 6 threads</text>
+<line x1="329" y1="86" x2="351" y2="86" stroke="#00b894" stroke-width="2" stroke-linecap="round"/>
+<circle cx="340" cy="86" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<text x="359" y="90" font-size="12" fill="#666666">CUDA, end-to-end</text>
+<text x="70" y="116" font-size="13" font-weight="600" fill="#191919">Latency (lower is better)</text>
+<line x1="70" y1="430.0" x2="400" y2="430.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="62" y="434.0" font-size="11" fill="#666666" text-anchor="end">0.1</text>
+<line x1="70" y1="330.0" x2="400" y2="330.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="62" y="334.0" font-size="11" fill="#666666" text-anchor="end">1</text>
+<line x1="70" y1="230.0" x2="400" y2="230.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="62" y="234.0" font-size="11" fill="#666666" text-anchor="end">10</text>
+<line x1="70" y1="130.0" x2="400" y2="130.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="62" y="134.0" font-size="11" fill="#666666" text-anchor="end">100</text>
+<line x1="70" y1="430" x2="400" y2="430" stroke="#c2c2c2" stroke-width="1"/>
+<line x1="127.5" y1="130" x2="127.5" y2="430" stroke="#e7e7e7" stroke-width="1"/>
+<text x="127.5" y="448" font-size="11" fill="#666666" text-anchor="middle">1K</text>
+<line x1="237.5" y1="130" x2="237.5" y2="430" stroke="#e7e7e7" stroke-width="1"/>
+<text x="237.5" y="448" font-size="11" fill="#666666" text-anchor="middle">10K</text>
+<line x1="347.5" y1="130" x2="347.5" y2="430" stroke="#e7e7e7" stroke-width="1"/>
+<text x="347.5" y="448" font-size="11" fill="#666666" text-anchor="middle">100K</text>
+<text x="235.0" y="470" font-size="11" fill="#666666" text-anchor="middle">Input length (tokens, log scale)</text>
+<text transform="translate(24,280.0) rotate(-90)" font-size="11" fill="#666666" text-anchor="middle">Latency (ms, log scale)</text>
+<polyline fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="83.4,412.4 126.7,378.1 159.2,348.7 177.9,332.9 203.8,309.3 223.9,290.7 237.4,279.4 258.6,263.0 272.0,250.5 290.7,232.9 314.6,210.6 334.6,190.9 348.0,179.8 367.3,161.6 380.7,149.0"/>
+<circle cx="83.4" cy="412.4" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Sequential, 397 tokens: 0.15 ms (1.00x)</title></circle>
+<circle cx="126.7" cy="378.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Sequential, 984 tokens: 0.33 ms (1.00x)</title></circle>
+<circle cx="159.2" cy="348.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Sequential, 1,940 tokens: 0.65 ms (1.00x)</title></circle>
+<circle cx="177.9" cy="332.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Sequential, 2,870 tokens: 0.94 ms (1.00x)</title></circle>
+<circle cx="203.8" cy="309.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Sequential, 4,942 tokens: 1.61 ms (1.00x)</title></circle>
+<circle cx="223.9" cy="290.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Sequential, 7,526 tokens: 2.47 ms (1.00x)</title></circle>
+<circle cx="237.4" cy="279.4" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Sequential, 9,972 tokens: 3.21 ms (1.00x)</title></circle>
+<circle cx="258.6" cy="263.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Sequential, 15,540 tokens: 4.68 ms (1.00x)</title></circle>
+<circle cx="272.0" cy="250.5" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Sequential, 20,590 tokens: 6.24 ms (1.00x)</title></circle>
+<circle cx="290.7" cy="232.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Sequential, 30,456 tokens: 9.36 ms (1.00x)</title></circle>
+<circle cx="314.6" cy="210.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Sequential, 50,191 tokens: 15.62 ms (1.00x)</title></circle>
+<circle cx="334.6" cy="190.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Sequential, 76,336 tokens: 24.61 ms (1.00x)</title></circle>
+<circle cx="348.0" cy="179.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Sequential, 101,081 tokens: 31.80 ms (1.00x)</title></circle>
+<circle cx="367.3" cy="161.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Sequential, 151,334 tokens: 48.28 ms (1.00x)</title></circle>
+<circle cx="380.7" cy="149.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Sequential, 200,198 tokens: 64.53 ms (1.00x)</title></circle>
+<text x="390.7" y="153.0" font-size="12" fill="#191919">64.5 ms</text>
+<polyline fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="83.4,357.6 126.7,355.2 159.2,346.4 177.9,341.1 203.8,334.3 223.9,328.9 237.4,320.5 258.6,308.3 272.0,299.4 290.7,285.2 314.6,270.1 334.6,256.8 348.0,241.5 367.3,225.4 380.7,215.3"/>
+<circle cx="83.4" cy="357.6" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>OpenMP, 6 threads, 397 tokens: 0.53 ms (0.28x)</title></circle>
+<circle cx="126.7" cy="355.2" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>OpenMP, 6 threads, 984 tokens: 0.56 ms (0.59x)</title></circle>
+<circle cx="159.2" cy="346.4" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>OpenMP, 6 threads, 1,940 tokens: 0.69 ms (0.95x)</title></circle>
+<circle cx="177.9" cy="341.1" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>OpenMP, 6 threads, 2,870 tokens: 0.78 ms (1.21x)</title></circle>
+<circle cx="203.8" cy="334.3" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>OpenMP, 6 threads, 4,942 tokens: 0.91 ms (1.78x)</title></circle>
+<circle cx="223.9" cy="328.9" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>OpenMP, 6 threads, 7,526 tokens: 1.02 ms (2.41x)</title></circle>
+<circle cx="237.4" cy="320.5" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>OpenMP, 6 threads, 9,972 tokens: 1.25 ms (2.57x)</title></circle>
+<circle cx="258.6" cy="308.3" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>OpenMP, 6 threads, 15,540 tokens: 1.65 ms (2.84x)</title></circle>
+<circle cx="272.0" cy="299.4" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>OpenMP, 6 threads, 20,590 tokens: 2.02 ms (3.08x)</title></circle>
+<circle cx="290.7" cy="285.2" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>OpenMP, 6 threads, 30,456 tokens: 2.81 ms (3.34x)</title></circle>
+<circle cx="314.6" cy="270.1" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>OpenMP, 6 threads, 50,191 tokens: 3.98 ms (3.93x)</title></circle>
+<circle cx="334.6" cy="256.8" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>OpenMP, 6 threads, 76,336 tokens: 5.39 ms (4.57x)</title></circle>
+<circle cx="348.0" cy="241.5" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>OpenMP, 6 threads, 101,081 tokens: 7.67 ms (4.15x)</title></circle>
+<circle cx="367.3" cy="225.4" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>OpenMP, 6 threads, 151,334 tokens: 11.12 ms (4.34x)</title></circle>
+<circle cx="380.7" cy="215.3" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>OpenMP, 6 threads, 200,198 tokens: 14.04 ms (4.60x)</title></circle>
+<text x="390.7" y="219.3" font-size="12" fill="#191919">14.0 ms</text>
+<polyline fill="none" stroke="#00b894" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="83.4,317.8 126.7,315.1 159.2,314.6 177.9,311.2 203.8,311.1 223.9,302.7 237.4,301.9 258.6,301.1 272.0,298.5 290.7,296.2 314.6,290.5 334.6,279.0 348.0,273.2 367.3,261.7 380.7,252.0"/>
+<circle cx="83.4" cy="317.8" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>CUDA, end-to-end, 397 tokens: 1.32 ms (0.11x)</title></circle>
+<circle cx="126.7" cy="315.1" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>CUDA, end-to-end, 984 tokens: 1.41 ms (0.23x)</title></circle>
+<circle cx="159.2" cy="314.6" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>CUDA, end-to-end, 1,940 tokens: 1.43 ms (0.46x)</title></circle>
+<circle cx="177.9" cy="311.2" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>CUDA, end-to-end, 2,870 tokens: 1.54 ms (0.61x)</title></circle>
+<circle cx="203.8" cy="311.1" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>CUDA, end-to-end, 4,942 tokens: 1.54 ms (1.04x)</title></circle>
+<circle cx="223.9" cy="302.7" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>CUDA, end-to-end, 7,526 tokens: 1.88 ms (1.32x)</title></circle>
+<circle cx="237.4" cy="301.9" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>CUDA, end-to-end, 9,972 tokens: 1.91 ms (1.68x)</title></circle>
+<circle cx="258.6" cy="301.1" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>CUDA, end-to-end, 15,540 tokens: 1.95 ms (2.41x)</title></circle>
+<circle cx="272.0" cy="298.5" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>CUDA, end-to-end, 20,590 tokens: 2.06 ms (3.02x)</title></circle>
+<circle cx="290.7" cy="296.2" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>CUDA, end-to-end, 30,456 tokens: 2.18 ms (4.29x)</title></circle>
+<circle cx="314.6" cy="290.5" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>CUDA, end-to-end, 50,191 tokens: 2.48 ms (6.28x)</title></circle>
+<circle cx="334.6" cy="279.0" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>CUDA, end-to-end, 76,336 tokens: 3.23 ms (7.61x)</title></circle>
+<circle cx="348.0" cy="273.2" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>CUDA, end-to-end, 101,081 tokens: 3.70 ms (8.59x)</title></circle>
+<circle cx="367.3" cy="261.7" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>CUDA, end-to-end, 151,334 tokens: 4.82 ms (10.02x)</title></circle>
+<circle cx="380.7" cy="252.0" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>CUDA, end-to-end, 200,198 tokens: 6.03 ms (10.70x)</title></circle>
+<text x="390.7" y="256.0" font-size="12" fill="#191919">6.0 ms</text>
+<text x="600" y="116" font-size="13" font-weight="600" fill="#191919">Speedup (higher is better)</text>
+<line x1="600" y1="430.0" x2="930" y2="430.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="592" y="434.0" font-size="11" fill="#666666" text-anchor="end">0</text>
+<line x1="600" y1="380.0" x2="930" y2="380.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="592" y="384.0" font-size="11" fill="#666666" text-anchor="end">2</text>
+<line x1="600" y1="330.0" x2="930" y2="330.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="592" y="334.0" font-size="11" fill="#666666" text-anchor="end">4</text>
+<line x1="600" y1="280.0" x2="930" y2="280.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="592" y="284.0" font-size="11" fill="#666666" text-anchor="end">6</text>
+<line x1="600" y1="230.0" x2="930" y2="230.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="592" y="234.0" font-size="11" fill="#666666" text-anchor="end">8</text>
+<line x1="600" y1="180.0" x2="930" y2="180.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="592" y="184.0" font-size="11" fill="#666666" text-anchor="end">10</text>
+<line x1="600" y1="130.0" x2="930" y2="130.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="592" y="134.0" font-size="11" fill="#666666" text-anchor="end">12</text>
+<line x1="600" y1="430" x2="930" y2="430" stroke="#c2c2c2" stroke-width="1"/>
+<line x1="657.5" y1="130" x2="657.5" y2="430" stroke="#e7e7e7" stroke-width="1"/>
+<text x="657.5" y="448" font-size="11" fill="#666666" text-anchor="middle">1K</text>
+<line x1="767.5" y1="130" x2="767.5" y2="430" stroke="#e7e7e7" stroke-width="1"/>
+<text x="767.5" y="448" font-size="11" fill="#666666" text-anchor="middle">10K</text>
+<line x1="877.5" y1="130" x2="877.5" y2="430" stroke="#e7e7e7" stroke-width="1"/>
+<text x="877.5" y="448" font-size="11" fill="#666666" text-anchor="middle">100K</text>
+<text x="765.0" y="470" font-size="11" fill="#666666" text-anchor="middle">Input length (tokens, log scale)</text>
+<text transform="translate(554,280.0) rotate(-90)" font-size="11" fill="#666666" text-anchor="middle">Speedup over sequential (x)</text>
+<line x1="600" y1="405.0" x2="930" y2="405.0" stroke="#c2c2c2" stroke-width="1.5"/>
+<text x="938" y="409.0" font-size="11" fill="#666666">1x = sequential</text>
+<polyline fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="613.4,423.0 656.7,415.2 689.2,406.2 707.9,399.8 733.8,385.5 753.9,369.8 767.4,365.8 788.6,359.0 802.0,353.0 820.7,346.5 844.6,331.8 864.6,315.8 878.0,326.2 897.3,321.5 910.7,315.0"/>
+<circle cx="613.4" cy="423.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>OpenMP, 6 threads, 397 tokens: 0.28x (0.53 ms)</title></circle>
+<circle cx="656.7" cy="415.2" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>OpenMP, 6 threads, 984 tokens: 0.59x (0.56 ms)</title></circle>
+<circle cx="689.2" cy="406.2" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>OpenMP, 6 threads, 1,940 tokens: 0.95x (0.69 ms)</title></circle>
+<circle cx="707.9" cy="399.8" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>OpenMP, 6 threads, 2,870 tokens: 1.21x (0.78 ms)</title></circle>
+<circle cx="733.8" cy="385.5" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>OpenMP, 6 threads, 4,942 tokens: 1.78x (0.91 ms)</title></circle>
+<circle cx="753.9" cy="369.8" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>OpenMP, 6 threads, 7,526 tokens: 2.41x (1.02 ms)</title></circle>
+<circle cx="767.4" cy="365.8" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>OpenMP, 6 threads, 9,972 tokens: 2.57x (1.25 ms)</title></circle>
+<circle cx="788.6" cy="359.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>OpenMP, 6 threads, 15,540 tokens: 2.84x (1.65 ms)</title></circle>
+<circle cx="802.0" cy="353.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>OpenMP, 6 threads, 20,590 tokens: 3.08x (2.02 ms)</title></circle>
+<circle cx="820.7" cy="346.5" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>OpenMP, 6 threads, 30,456 tokens: 3.34x (2.81 ms)</title></circle>
+<circle cx="844.6" cy="331.8" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>OpenMP, 6 threads, 50,191 tokens: 3.93x (3.98 ms)</title></circle>
+<circle cx="864.6" cy="315.8" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>OpenMP, 6 threads, 76,336 tokens: 4.57x (5.39 ms)</title></circle>
+<circle cx="878.0" cy="326.2" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>OpenMP, 6 threads, 101,081 tokens: 4.15x (7.67 ms)</title></circle>
+<circle cx="897.3" cy="321.5" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>OpenMP, 6 threads, 151,334 tokens: 4.34x (11.12 ms)</title></circle>
+<circle cx="910.7" cy="315.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>OpenMP, 6 threads, 200,198 tokens: 4.60x (14.04 ms)</title></circle>
+<text x="920.7" y="319.0" font-size="12" fill="#191919">4.6x</text>
+<circle cx="692.8" cy="405.0" r="5" fill="#ffffff" stroke="#f47230" stroke-width="2"><title>OpenMP, 6 threads breaks even at about 2,092 tokens</title></circle>
+<polyline fill="none" stroke="#00b894" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="613.4,427.2 656.7,424.2 689.2,418.5 707.9,414.8 733.8,404.0 753.9,397.0 767.4,388.0 788.6,369.8 802.0,354.5 820.7,322.8 844.6,273.0 864.6,239.8 878.0,215.2 897.3,179.5 910.7,162.5"/>
+<circle cx="613.4" cy="427.2" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>CUDA, end-to-end, 397 tokens: 0.11x (1.32 ms)</title></circle>
+<circle cx="656.7" cy="424.2" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>CUDA, end-to-end, 984 tokens: 0.23x (1.41 ms)</title></circle>
+<circle cx="689.2" cy="418.5" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>CUDA, end-to-end, 1,940 tokens: 0.46x (1.43 ms)</title></circle>
+<circle cx="707.9" cy="414.8" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>CUDA, end-to-end, 2,870 tokens: 0.61x (1.54 ms)</title></circle>
+<circle cx="733.8" cy="404.0" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>CUDA, end-to-end, 4,942 tokens: 1.04x (1.54 ms)</title></circle>
+<circle cx="753.9" cy="397.0" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>CUDA, end-to-end, 7,526 tokens: 1.32x (1.88 ms)</title></circle>
+<circle cx="767.4" cy="388.0" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>CUDA, end-to-end, 9,972 tokens: 1.68x (1.91 ms)</title></circle>
+<circle cx="788.6" cy="369.8" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>CUDA, end-to-end, 15,540 tokens: 2.41x (1.95 ms)</title></circle>
+<circle cx="802.0" cy="354.5" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>CUDA, end-to-end, 20,590 tokens: 3.02x (2.06 ms)</title></circle>
+<circle cx="820.7" cy="322.8" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>CUDA, end-to-end, 30,456 tokens: 4.29x (2.18 ms)</title></circle>
+<circle cx="844.6" cy="273.0" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>CUDA, end-to-end, 50,191 tokens: 6.28x (2.48 ms)</title></circle>
+<circle cx="864.6" cy="239.8" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>CUDA, end-to-end, 76,336 tokens: 7.61x (3.23 ms)</title></circle>
+<circle cx="878.0" cy="215.2" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>CUDA, end-to-end, 101,081 tokens: 8.59x (3.70 ms)</title></circle>
+<circle cx="897.3" cy="179.5" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>CUDA, end-to-end, 151,334 tokens: 10.02x (4.82 ms)</title></circle>
+<circle cx="910.7" cy="162.5" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>CUDA, end-to-end, 200,198 tokens: 10.70x (6.03 ms)</title></circle>
+<text x="920.7" y="166.5" font-size="12" fill="#191919">10.7x</text>
+<circle cx="731.4" cy="405.0" r="5" fill="#ffffff" stroke="#00b894" stroke-width="2"><title>CUDA, end-to-end breaks even at about 4,698 tokens</title></circle>
+<text x="24" y="504" font-size="12" fill="#666666">Break-even vs sequential (open circles, right panel): OpenMP, 6 threads about 2.1K tokens; CUDA, end-to-end about 4.7K tokens</text>
+</svg>

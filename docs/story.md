@@ -39,7 +39,8 @@
 | pretokenize 是循序的約 8%，Amdahl 上限（6 thread 約 4.4 倍，12 thread 約 6.4 倍） | `baseline-results.md` 第 1 節 | ✅（理論），⬜（實測） |
 | 負載不平衡（提案原先的假設） | `analyze_words.py`：static 預測最忙 thread 只多 1% 到 14% | 🔶（預測，待 E2 實測） |
 | 查表受限於記憶體 | `perf stat`：IPC 0.99，cache miss 7.85%；但同時跑 6 份獨立程式每份只慢 12%、總吞吐量 5.36 倍（`baseline-results.md` 第 4 節）→ **記憶體不是多核的瓶頸** | ✅（上限約 5.4 倍；`encode_word` 內部分配尚未量） |
-| encode 加速後，循序的 pretokenize 變成新瓶頸（推算：占總時間約 30%，整體約 4.0 倍） | 第 4 節的推算 | 🔶（推算，待 OpenMP 實測） |
+| encode 加速後，pretokenize 變成新瓶頸 | `server-results.md`：200K token，OpenMP 6 threads 的 encode 5.5 倍但平行 pretokenize 只有 1.8 倍（total 4.6 倍）；CUDA 的 pretokenize（2.78 ms）已大於 encode（2.0 ms），100K token 的 e2e 中占 39% | ✅（我們的 server，單一輸入類型） |
+| 平行 pretokenize 有固定成本，約 40K token 以下比循序 pretokenize 慢 | `server-results.md` 觀察 4（397 token：0.48 ms 對 0.01 ms） | ✅；「改用循序 pretokenize 可降低交叉點」尚未實測 |
 
 ## 3. 發現：複雜度較低的演算法不一定比較快
 
@@ -53,10 +54,10 @@
 
 | 實驗 | 回答的問題 | 狀態 |
 |---|---|---|
-| E1 OpenMP 擴展性：thread × schedule × chunk，與 Amdahl 比較 | OpenMP 加速多少 | ⬜ |
-| E2 負載平衡：每個 thread 的計時 | 預測的 1.0 到 1.1 是否成立 | ⬜ |
-| E3 GPU 對 CPU 的交叉點：batch × 序列長度 | 提案主結論 | ⬜ |
-| E4 時間拆解：pretokenize、H2D、kernel、D2H | 時間花在哪 | ⬜ |
+| E1 OpenMP 擴展性：thread × schedule × chunk，與 Amdahl 比較 | OpenMP 加速多少 | 🔶（只量了 6 threads、guided；thread 1 到 6 的掃描未做；組員在 2080 Ti 上有完整數據） |
+| E2 負載平衡：每個 thread 的計時 | 預測的 1.0 到 1.1 是否成立 | 🔶（單次量測 imbalance 1.134，各 thread 工作量相同但時間不同，疑似 hyper-thread，未驗證） |
+| E3 GPU 對 CPU 的交叉點：序列長度（我們以單一長 string 為主） | 提案主結論 | ✅（`server-results.md`：OpenMP 約 2.1K、CUDA e2e 約 4.7K token 勝過循序，約 21K token 起 CUDA 勝過 OpenMP；batch 維度未做） |
+| E4 時間拆解：pretokenize、H2D、kernel、D2H | 時間花在哪 | 🔶（pretokenize / encode / pin 的拆解已有；GPU 內部拆解只有 test 切分的單次量測） |
 | E5（加分）flat-array 對 linked-list、warp 對 block | 資料結構取捨 | ⬜ |
 
 兩種負載都要做，**以延遲為主**：
@@ -70,9 +71,9 @@ speedup 的基準用最快的 sequential（真實文字上是 **naive**）。
 
 | 差異 | 對照 | 證據來源 | 狀態 |
 |---|---|---|---|
-| 輸出精確（每個 token 一致） | LLBPE 只有 96% 到 99% 相似；BlockBPE 放棄 regex | 我們的 CPU pre-tokenization 加一個 word 一個單位 | ✅（sequential），⬜（GPU） |
-| 端到端計時（含 pretokenize 與 H2D/D2H） | LLBPE 只量 merge kernel | E4 | ⬜ |
-| 消費級硬體 | 兩篇都用 A100 / H100 | 提案：GTX 1060、RTX 5050 | ⬜ |
+| 輸出精確（每個 token 一致） | LLBPE 只有 96% 到 99% 相似；BlockBPE 放棄 regex | 我們的 CPU pre-tokenization 加一個 word 一個單位 | ✅（sequential、OpenMP、CUDA 在 test 切分上對 tiktoken 全部一致；三版本在 15 種長度上互相 `cmp` 一致），⬜（CUDA 長 word 路徑） |
+| 端到端計時（含 pretokenize 與 H2D/D2H） | LLBPE 只量 merge kernel | `server-results.md`（含 pretokenize 與 pin；context 與 table 上傳明確排除） | 🔶 |
+| 消費級硬體 | 兩篇都用 A100 / H100 | server 的節點有不同 GPU（RTX 5050、GTX 1060 6GB 皆出現過），三版本掃描用的是哪一張未記錄；組員另有 2080 Ti 的數據 | 🔶（待重跑確認） |
 | 更大且真實的資料 | 兩篇用 3.2 MB 以內的文學作品 | WikiText-103（540 MB） | ✅ |
 
 ## 6. 不要做的包裝
@@ -93,5 +94,6 @@ speedup 的基準用最快的 sequential（真實文字上是 **naive**）。
 | 3.3 節：短 word 用 warp、長 word 用 block | WikiText 幾乎沒有長 word | 效果可能只在合成長 word 資料上出現，不預設有益 |
 
 ## 8. 待確認
-- server 的 GPU 型號與 CUDA 版本（GTX 1060 是 Pascal，CUDA 13 不再支援，本機是 CUDA 13.2）。
+- server 的 GPU：**不同節點的 GPU 不同**。`run -c 6 -- bin/bpe_cuda` 回報 RTX 5050（sm_120）；`run nvidia-smi` 顯示 GTX 1060 6GB（sm_61，驅動 570.86 / CUDA 12.8）。要查清楚 `run` 的哪些參數會分到哪個節點，並且在報告用的實驗中固定節點、記錄環境。CUDA 版在 5050 上編譯執行成功；若分到 1060 節點，需用 `CUDA_ARCH=sm_61` 重新編譯（為 sm_120 編的 binary 不能在 Pascal 上執行）。
+- 仍未確認：GPU 是否與他人共用、實體核心數。
 - server 的 `run -c` 最多只能開 **6** 個核心（已確認），所以 thread 數測 1 到 6；Amdahl 上限看 6 thread 的約 4.4 倍即可，12 thread 的數字用不到。是否為 6 個實體核心仍未確認。
