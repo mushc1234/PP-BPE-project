@@ -73,7 +73,7 @@ speedup 的基準用最快的 sequential（真實文字上是 **naive**）。
 |---|---|---|---|
 | 輸出精確（每個 token 一致） | LLBPE 只有 96% 到 99% 相似；BlockBPE 放棄 regex | 我們的 CPU pre-tokenization 加一個 word 一個單位 | ✅（sequential、OpenMP、CUDA 在 test 切分上對 tiktoken 全部一致；三版本在 15 種長度上互相 `cmp` 一致），⬜（CUDA 長 word 路徑） |
 | 端到端計時（含 pretokenize 與 H2D/D2H） | LLBPE 只量 merge kernel | `server-results.md`（含 pretokenize 與 pin；context 與 table 上傳明確排除） | 🔶 |
-| 消費級硬體 | 兩篇都用 A100 / H100 | server 的節點有不同 GPU（RTX 5050、GTX 1060 6GB 皆出現過），三版本掃描用的是哪一張未記錄；組員另有 2080 Ti 的數據 | 🔶（待重跑確認） |
+| 消費級硬體 | 兩篇都用 A100 / H100 | 課程 server 的 GTX 1060 6GB（Pascal，sm_61）與 i5-10500、6 個 CPU 配額（`versions_run3.conditions.txt`）；組員另有 2080 Ti 的數據 | ✅ |
 | 更大且真實的資料 | 兩篇用 3.2 MB 以內的文學作品 | WikiText-103（540 MB） | ✅ |
 
 ## 6. 不要做的包裝
@@ -94,6 +94,6 @@ speedup 的基準用最快的 sequential（真實文字上是 **naive**）。
 | 3.3 節：短 word 用 warp、長 word 用 block | WikiText 幾乎沒有長 word | 效果可能只在合成長 word 資料上出現，不預設有益 |
 
 ## 8. 待確認
-- server 的 GPU：**不同節點的 GPU 不同**。`run -c 6 -- bin/bpe_cuda` 回報 RTX 5050（sm_120）；`run nvidia-smi` 顯示 GTX 1060 6GB（sm_61，驅動 570.86 / CUDA 12.8）。要查清楚 `run` 的哪些參數會分到哪個節點，並且在報告用的實驗中固定節點、記錄環境。CUDA 版在 5050 上編譯執行成功；若分到 1060 節點，需用 `CUDA_ARCH=sm_61` 重新編譯（為 sm_120 編的 binary 不能在 Pascal 上執行）。
+- server 的 GPU：目前三次完整掃描的記錄（run3）是 **GTX 1060 6GB（sm_61，驅動 570.86 / CUDA 12.8），節點 cmpt047，i5-10500，6 個 CPU 配額**。先前有一次單次執行回報過另一張 GPU，報告不採用；之後每次實驗仍看 `.conditions.txt`。CUDA binary 的架構以 `cuobjdump --list-elf bin/bpe_cuda` 確認（尚未做）。
 - 仍未確認：GPU 是否與他人共用、實體核心數。
 - server 的 `run -c` 最多只能開 **6** 個核心（已確認），所以 thread 數測 1 到 6；Amdahl 上限看 6 thread 的約 4.4 倍即可，12 thread 的數字用不到。是否為 6 個實體核心仍未確認。

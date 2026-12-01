@@ -3,8 +3,9 @@
 量測日期 2026-12-01。這是**我們自己**在課程 server 上量的結果；`results.md` 是組員在另一台機器（2080 Ti 工作站）上的數據，
 兩者不能直接相除，只能互相對照。
 
-**注意：CUDA 欄位對應的 GPU 型號尚未確認**（見下表）。CPU 版本（循序、OpenMP）與 GPU 型號無關，不受影響；
-CUDA 的交叉點與加速倍數在確認 GPU 之前，只能視為「server 上某一張 GPU」的結果。
+**GPU 為 GTX 1060 6GB（sm_61）**：第三次執行（`versions_run3.csv`）記錄了環境，節點 cmpt047。前兩次執行當時沒有記錄 GPU，
+但 CUDA total 與第三次的差異（中位數 2.8% 與 2.6%）和前兩次之間的差異（2.3%）相同量級，所以**很可能是同一張卡**（推論，不是記錄）。
+本報告只採用 GTX 1060 的數據；每次實驗仍以 `.conditions.txt` 為準。
 
 ![三版本延遲與加速](img/versions.svg)
 
@@ -14,9 +15,10 @@ CUDA 的交叉點與加速倍數在確認 GPU 之前，只能視為「server 上
 |---|---|---|
 | 啟動方式 | `run -c 6 -- bash scripts/bench_versions.sh -n 20 -o versions.csv` | 確定 |
 | `run -c` 上限 | 6 | 確定（使用者實測） |
-| GPU | **本次掃描用的是哪張 GPU 沒有被記錄。** 兩次觀察不一致：先前 `run -c 6 -- bin/bpe_cuda`（test 切分的單次執行）回報 RTX 5050（sm_120）；2026-12-01 的 `run nvidia-smi`（沒有 `-c`）顯示 GTX 1060 6GB（驅動 570.86、CUDA 12.8）。server 的不同節點有不同的 GPU。之後 `run -c 6` 與 `run -c 1` 的 `nvidia-smi -L` 都回報 GTX 1060 6GB。**推測**掃描是在 GTX 1060 上跑的：CUDA encode 時間約為 5050 那次單次執行的 2.3 倍（同樣 token 數，內插 2.7 ms 對 1.15 ms），而 CPU 端的 pretokenize 時間相符 | **推測，待重跑確認**（`bench_versions.sh` 已改成會把環境寫進旁邊的 `.conditions.txt`） |
-| CPU | 先前記錄為 i5-10500、12 vCPU（KVM） | 來自較早的紀錄；本次未重新確認 |
-| 實體核心數、GPU 是否與他人共用、CPU 與 GPU 是否在同一節點 | 未知 | **未驗證** |
+| GPU | NVIDIA GeForce GTX 1060 6GB（sm_61，驅動 570.86.10，6,144 MiB，執行時使用率 2%）；`bpe_cuda` 自己也回報 `GTX 1060 6GB, sm_61` | 確定（run3 的 `.conditions.txt`）；run1、run2 為推論（見上） |
+| 節點與 CPU | 節點 cmpt047；Intel Core i5-10500 @ 3.10 GHz，節點上顯示 12 個 CPU，`SLURM_CPUS_ON_NODE=6`，程式看得到 6 個 | 確定（run3） |
+| 其他 | 實體核心數、GPU 是否與他人共用未驗證。先前有一次單次執行（test 切分）回報過另一張 GPU，**本報告不採用該次數據** | 未驗證 |
+| CUDA 的 binary | 先前沒有確認為哪個架構編譯；run3 在 GTX 1060 上能執行，所以含有 sm_61 的程式碼 | 推論 |
 | OpenMP | 6 threads，`--schedule guided`（預設 chunk），`--pretok par`（平行 pretokenize） | 確定（腳本內設定） |
 | CUDA | `--threads 6`（CPU 端 pretokenize 的 thread 數），`--no-selftest` | 確定（腳本內設定） |
 | 輸入 | `scripts/make_workload.py` 把 WikiText-103 test 的開頭截成 15 種長度（500 到 20 萬 token，以 bytes 估算，實際 token 數見表） | 確定 |
@@ -73,7 +75,10 @@ CUDA 的交叉點與加速倍數在確認 GPU 之前，只能視為「server 上
 - 循序與 CUDA total 很穩定；OpenMP 與 **CUDA e2e 較不穩**（e2e 含 pinned memory 的配置，單次成本大且變動大）。
 - 交叉點因此是**範圍**而不是單一數字：OpenMP 勝過循序約 2.1K（兩次一致）；CUDA e2e 勝過循序約 **4.7K 到 5.5K**；CUDA e2e 勝過 OpenMP 約 **17K 到 21K**。
 - 兩次的 100K token：循序 31.8 / 31.9 ms，OpenMP 7.7 / 7.2 ms，CUDA e2e 3.70 / 3.42 ms。
-- 兩次**都沒有**記錄 GPU 型號（第二次是在 `bench_versions.sh` 加上環境紀錄之前跑的，那個修改當時還沒推到 server）。
+- 第三次執行（[versions_run3.csv](../results/server_versions_20261201/versions_run3.csv)，附 `.conditions.txt`）是第一次有環境紀錄的：
+  GTX 1060 6GB。它與前兩次的差異：循序 total 中位數 0.5% 到 0.7%，OpenMP 2.1% 到 2.3%，CUDA total 2.6% 到 2.8%，CUDA e2e 5.9%（最大 22% 到 24%）。
+  100K token：循序 31.7 ms、OpenMP 7.24 ms、CUDA e2e 3.75 ms（total 2.63 ms）。
+- 前兩次執行當時沒有記錄 GPU（記錄環境的修改當時還沒推到 server）。
 
 ## 觀察
 
