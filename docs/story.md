@@ -40,7 +40,7 @@
 | 負載不平衡（提案原先的假設） | `analyze_words.py`：static 預測最忙 thread 只多 1% 到 14% | 🔶（預測，待 E2 實測） |
 | 查表受限於記憶體 | `perf stat`：IPC 0.99，cache miss 7.85%；但同時跑 6 份獨立程式每份只慢 12%、總吞吐量 5.36 倍（`baseline-results.md` 第 4 節）→ **記憶體不是多核的瓶頸** | ✅（上限約 5.4 倍；`encode_word` 內部分配尚未量） |
 | encode 加速後，pretokenize 變成新瓶頸 | `server-results.md`：200K token，OpenMP 6 threads 的 encode 5.5 倍但平行 pretokenize 只有 1.8 倍（total 4.6 倍）；CUDA 的 pretokenize（2.78 ms）已大於 encode（2.0 ms），100K token 的 e2e 中占 39% | ✅（我們的 server，單一輸入類型） |
-| 平行 pretokenize 有固定成本，約 40K token 以下比循序 pretokenize 慢 | `server-results.md` 觀察 4（397 token：0.48 ms 對 0.01 ms） | ✅；「改用循序 pretokenize 可降低交叉點」尚未實測 |
+| 平行 pretokenize 有固定成本，約 40K token 以下比循序 pretokenize 慢 | `server-results.md` 觀察 4（397 token：0.48 ms 對 0.01 ms） | ✅；改用循序 pretokenize 讓 CUDA 勝過 OpenMP 的交叉點約 24K→15K（GTX 1060；RTX 5050 為 16K→9K），OpenMP 幾乎不變，約 3 到 4 萬 token 以上平行較好（`server-results.md`，兩張 GPU 各一次） |
 
 ## 3. 發現：複雜度較低的演算法不一定比較快
 
@@ -94,6 +94,6 @@ speedup 的基準用最快的 sequential（真實文字上是 **naive**）。
 | 3.3 節：短 word 用 warp、長 word 用 block | WikiText 幾乎沒有長 word | 效果可能只在合成長 word 資料上出現，不預設有益 |
 
 ## 8. 待確認
-- server 的 GPU：目前三次完整掃描的記錄（run3）是 **GTX 1060 6GB（sm_61，驅動 570.86 / CUDA 12.8），節點 cmpt047，i5-10500，6 個 CPU 配額**。先前有一次單次執行回報過另一張 GPU，報告不採用；之後每次實驗仍看 `.conditions.txt`。CUDA binary 的架構以 `cuobjdump --list-elf bin/bpe_cuda` 確認（尚未做）。
+- server 的 GPU：目前三次完整掃描的記錄（run3）是 **GTX 1060 6GB（sm_61，驅動 570.86 / CUDA 12.8），節點 cmpt047，i5-10500，6 個 CPU 配額**。不同節點的 GPU 不同：`bench_pretok.sh` 那次在 cmpt046（RTX 5050），只在該次內部比較；之後每次實驗仍看 `.conditions.txt`。CUDA binary 的架構以 `cuobjdump --list-elf bin/bpe_cuda` 確認（尚未做）。
 - 仍未確認：GPU 是否與他人共用。
 - server 的 `run -c` 最多只能開 **6** 個核心（已確認），所以 thread 數測 1 到 6；Amdahl 上限看 6 thread 的約 4.4 倍即可，12 thread 的數字用不到。這 6 個 CPU 之間沒有 hyper-thread 共用（`probe_ht.sh`，15 對皆 0.99 到 1.02），可視為 6 個獨立核心；OpenMP 若偏離線性，原因不是 SMT。
