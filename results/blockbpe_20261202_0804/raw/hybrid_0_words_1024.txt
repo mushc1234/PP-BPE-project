@@ -1,0 +1,75 @@
+algorithm  : cuda (NVIDIA GeForce RTX 2080 Ti, sm_75)
+pretok mode: par, 16 CPU threads
+long words : > 64 bytes -> block kernel; sort: none; host memory: pinned
+hash table : 131072 slots, 50000 entries, load 0.381, max probe 14, avg probes hit 1.311 / miss 1.807
+bytes      : 261374
+words      : 255  (short 0, long 255)
+tokens     : 78310
+long rounds: 80849  (a == b: 779)
+batches    : 1 x 255 words; per-batch GPU time (H2D+kernels+D2H) median 5.217 ms, max 5.217 ms
+pretokenize: 1.73 ms
+encode     : 5.23 ms
+total      : 6.96 ms  (11254653 tokens/s)
+stage gpu  : pack 0.01 | sort 0.00 | h2d 0.05 | k_short 0.01 | k_long 4.98 | scan 0.01 | compact 0.13 | d2h 0.04 ms
+setup      : context 139.66 | table 3.59 | pin 0.17 | alloc 0.74 ms
+end-to-end : 7.87 ms  (total + pin + alloc; context and table excluded)
+algorithm  : cuda (NVIDIA GeForce RTX 2080 Ti, sm_75)
+pretok mode: par, 16 CPU threads
+long words : > 64 bytes -> block kernel; sort: none; host memory: pinned
+hash table : 131072 slots, 50000 entries, load 0.381, max probe 14, avg probes hit 1.311 / miss 1.807
+bytes      : 261374
+words      : 255  (short 0, long 255)
+tokens     : 78310
+long rounds: 80849  (a == b: 779)
+batches    : 1 x 255 words; per-batch GPU time (H2D+kernels+D2H) median 5.067 ms, max 5.067 ms
+pretokenize: 2.20 ms
+encode     : 5.08 ms
+total      : 7.28 ms  (10751436 tokens/s)
+stage gpu  : pack 0.01 | sort 0.00 | h2d 0.06 | k_short 0.01 | k_long 4.82 | scan 0.01 | compact 0.14 | d2h 0.04 ms
+setup      : context 136.04 | table 3.64 | pin 0.17 | alloc 0.79 ms
+end-to-end : 8.24 ms  (total + pin + alloc; context and table excluded)
+algorithm  : cuda (NVIDIA GeForce RTX 2080 Ti, sm_75)
+pretok mode: par, 16 CPU threads
+long words : > 64 bytes -> block kernel; sort: none; host memory: pinned
+hash table : 131072 slots, 50000 entries, load 0.381, max probe 14, avg probes hit 1.311 / miss 1.807
+bytes      : 261374
+words      : 255  (short 0, long 255)
+tokens     : 78310
+long rounds: 80849  (a == b: 779)
+batches    : 1 x 255 words; per-batch GPU time (H2D+kernels+D2H) median 5.082 ms, max 5.082 ms
+pretokenize: 1.60 ms
+encode     : 5.10 ms
+total      : 6.69 ms  (11698101 tokens/s)
+stage gpu  : pack 0.01 | sort 0.00 | h2d 0.06 | k_short 0.01 | k_long 4.83 | scan 0.01 | compact 0.13 | d2h 0.04 ms
+setup      : context 132.32 | table 3.60 | pin 0.17 | alloc 0.75 ms
+end-to-end : 7.62 ms  (total + pin + alloc; context and table excluded)
+algorithm  : cuda (NVIDIA GeForce RTX 2080 Ti, sm_75)
+pretok mode: par, 16 CPU threads
+long words : > 64 bytes -> block kernel; sort: none; host memory: pinned
+hash table : 131072 slots, 50000 entries, load 0.381, max probe 14, avg probes hit 1.311 / miss 1.807
+bytes      : 261374
+words      : 255  (short 0, long 255)
+tokens     : 78310
+long rounds: 80849  (a == b: 779)
+batches    : 1 x 255 words; per-batch GPU time (H2D+kernels+D2H) median 5.241 ms, max 5.241 ms
+pretokenize: 2.42 ms
+encode     : 5.26 ms
+total      : 7.68 ms  (10192523 tokens/s)
+stage gpu  : pack 0.02 | sort 0.00 | h2d 0.07 | k_short 0.08 | k_long 4.91 | scan 0.01 | compact 0.14 | d2h 0.04 ms
+setup      : context 132.43 | table 8.66 | pin 0.43 | alloc 2.49 ms
+end-to-end : 10.60 ms  (total + pin + alloc; context and table excluded)
+algorithm  : cuda (NVIDIA GeForce RTX 2080 Ti, sm_75)
+pretok mode: par, 16 CPU threads
+long words : > 64 bytes -> block kernel; sort: none; host memory: pinned
+hash table : 131072 slots, 50000 entries, load 0.381, max probe 14, avg probes hit 1.311 / miss 1.807
+bytes      : 261374
+words      : 255  (short 0, long 255)
+tokens     : 78310
+long rounds: 80849  (a == b: 779)
+batches    : 1 x 255 words; per-batch GPU time (H2D+kernels+D2H) median 5.165 ms, max 5.165 ms
+pretokenize: 3.30 ms
+encode     : 5.18 ms
+total      : 8.48 ms  (9231515 tokens/s)
+stage gpu  : pack 0.01 | sort 0.00 | h2d 0.05 | k_short 0.01 | k_long 4.93 | scan 0.01 | compact 0.13 | d2h 0.04 ms
+setup      : context 132.80 | table 3.62 | pin 0.17 | alloc 0.77 ms
+end-to-end : 9.42 ms  (total + pin + alloc; context and table excluded)

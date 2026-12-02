@@ -16,6 +16,7 @@ import os
 import re
 from pathlib import Path
 
+import blockbpe_report  # scripts/blockbpe_report.py (Task 9)
 import crossover_report  # scripts/crossover_report.py (Task 7 / Task 8)
 
 
@@ -124,6 +125,8 @@ def main():
                     help="Task 7 run directory (size.csv + raw/); repeat for run1, run2 (D46)")
     ap.add_argument("--warm", action="append", default=[],
                     help="Task 8 cold/warm run directory (size_warm.csv + raw/); repeat for run1, run2 (D48)")
+    ap.add_argument("--blockbpe", default=None,
+                    help="Task 9 run directory of scripts/run_blockbpe.sh (blockbpe.csv + raw/)")
     args = ap.parse_args()
     d = Path(args.run_dir)
     # Paths shown in the document are relative to the repo that holds the output (docs/..).
@@ -177,6 +180,8 @@ def main():
     w(f"# 結果{'（試跑）' if quick else ''}\n")
     rel = lambda x: os.path.relpath(Path(x).resolve(), repo_root)
     cmd_extra = "".join(f" --crossover {rel(x)}" for x in args.crossover) + "".join(f" --warm {rel(x)}" for x in args.warm)
+    if args.blockbpe:
+        cmd_extra += f" --blockbpe {rel(args.blockbpe)}"
     w(f"由 `python3 scripts/make_results.py {shown}{cmd_extra}` 產生，不要手改。{trial}\n")
 
     # ------------------------------------------------------------ 1. comparison table
@@ -417,6 +422,13 @@ def main():
              "thread 建立（第一個 parallel region）、平行 pretokenize 的切塊與串接、H2D／kernel 啟動都是固定成本，"
              "輸入小時大於工作本身；暖機（thread team、buffer 常駐）後只剩後兩者。", "已查證", extra)
 
+    bbpe_app = ""
+    if args.blockbpe:
+        b_ab, b_reason, b_extra, bbpe_app = blockbpe_report.report(
+            args.blockbpe, shown=lambda p: os.path.relpath(Path(p).resolve(), repo_root))
+        item("BlockBPE kernel 對照（同一條 pipeline，只換 merge kernel）", "hybrid 較快（短 word 為主時差距最大）",
+             b_ab, b_reason, "已查證（數字、輪數）／推斷（block 大小與 words_64 的原因）", b_extra + ["完整表格見附錄 J。"])
+
     for i, (title, direction, ab, reason, level, extra) in enumerate(items, 1):
         w(f"### 2.{i} {title}\n")
         w(f"- **方向**：{direction}")
@@ -453,6 +465,8 @@ def main():
     w(f"每個量測的完整程式輸出在 `{shown}/raw/`，完整的執行紀錄在 `{shown}/run.log`，開跑前後的狀況在 `{shown}/conditions.txt`。\n")
     if size and (args.crossover or args.warm):
         w(x_app)
+    if bbpe_app:
+        w(bbpe_app)
 
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text("\n".join(L))
