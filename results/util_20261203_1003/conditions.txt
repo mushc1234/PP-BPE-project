@@ -1,0 +1,33 @@
+before: 2026-12-03 10:03:02
+uptime:  10:03:02 up 2 days, 12:26,  7 users,  load average: 0.31, 1.04, 1.23
+who | wc -l: 0
+gpu: util 0%, compute apps 0, 9 MiB used
+worktree: /mnt/home/2026/shinewu/PP-BPE-project
+git rev-parse HEAD: 81403d5e220214e07213530b9ef280ccf943bb3d
+git status --porcelain:
+   M Makefile
+   M src/main_omp.cpp
+   M src/pretok_par.cpp
+  ?? results/util_20261203_1003/
+  ?? scripts/plot_gantt.py
+  ?? scripts/run_util.sh
+  ?? src/thread_trace.hpp
+  ?? src/util_gpu_lanes.cpp
+  (end of git status)
+after: 2026-12-03 10:14:57
+uptime:  10:14:57 up 2 days, 12:38,  7 users,  load average: 4.36, 4.63, 2.93
+who | wc -l: 0
+gpu: util 0%, compute apps 0, 9 MiB used
+worktree: /mnt/home/2026/shinewu/PP-BPE-project
+git rev-parse HEAD: 81403d5e220214e07213530b9ef280ccf943bb3d
+git status --porcelain:
+   M Makefile
+   M src/main_omp.cpp
+   M src/pretok_par.cpp
+  ?? results/util_20261203_1003/
+  ?? scripts/plot_gantt.py
+  ?? scripts/run_util.sh
+  ?? scripts/util_report.py
+  ?? src/thread_trace.hpp
+  ?? src/util_gpu_lanes.cpp
+  (end of git status)

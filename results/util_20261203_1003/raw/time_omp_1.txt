@@ -1,0 +1,39 @@
+algorithm  : naive (scratch)
+threads    : 1
+schedule   : static (requested static, chunk 0)
+pretok mode: par
+bytes      : 539295549
+words      : 104066999
+tokens     : 117920140
+pretokenize: 3964.60 ms
+encode     : 32772.91 ms
+total      : 36737.51 ms  (3209802 tokens/s)
+stage encode: alloc 0.02 | phase1 32248.82 | scan 95.65 | resize+copy 428.43 ms
+thread 0   :   32248.80 ms     104066999 words
+imbalance  : 1.000 (max/mean thread encode time)
+algorithm  : naive (scratch)
+threads    : 1
+schedule   : static (requested static, chunk 0)
+pretok mode: par
+bytes      : 539295549
+words      : 104066999
+tokens     : 117920140
+pretokenize: 3958.52 ms
+encode     : 32898.91 ms
+total      : 36857.43 ms  (3199358 tokens/s)
+stage encode: alloc 0.02 | phase1 32364.51 | scan 95.57 | resize+copy 438.81 ms
+thread 0   :   32364.50 ms     104066999 words
+imbalance  : 1.000 (max/mean thread encode time)
+algorithm  : naive (scratch)
+threads    : 1
+schedule   : static (requested static, chunk 0)
+pretok mode: par
+bytes      : 539295549
+words      : 104066999
+tokens     : 117920140
+pretokenize: 3956.15 ms
+encode     : 32554.99 ms
+total      : 36511.14 ms  (3229703 tokens/s)
+stage encode: alloc 0.02 | phase1 32032.15 | scan 95.93 | resize+copy 426.89 ms
+thread 0   :   32032.14 ms     104066999 words
+imbalance  : 1.000 (max/mean thread encode time)

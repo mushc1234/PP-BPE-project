@@ -1,0 +1,67 @@
+before: 2026-12-03 10:03:02
+uptime:  10:03:02 up 2 days, 12:26,  7 users,  load average: 0.31, 1.04, 1.23
+who | wc -l: 0
+gpu: util 0%, compute apps 0, 9 MiB used
+worktree: /mnt/home/2026/shinewu/PP-BPE-project
+git rev-parse HEAD: 81403d5e220214e07213530b9ef280ccf943bb3d
+git status --porcelain:
+   M Makefile
+   M src/main_omp.cpp
+   M src/pretok_par.cpp
+  ?? results/util_20261203_1003/
+  ?? scripts/plot_gantt.py
+  ?? scripts/run_util.sh
+  ?? src/thread_trace.hpp
+  ?? src/util_gpu_lanes.cpp
+  (end of git status)
+=== thread utilization   runs 5   time runs 3   2026-12-03 10:03:03   load 0.31 1.04 1.23
+--- 1. /usr/bin/time   2026-12-03 10:03:47
+omp,1,static,0,3,37.950,35.590,2.330,1.000,1.000,36737.510
+omp,2,guided,1024,3,21.420,38.240,3.220,1.937,0.969,20168.830
+omp,4,dynamic,16384,3,11.310,37.710,3.350,3.641,0.910,10064.560
+omp,8,guided,1024,3,7.020,42.340,3.980,6.623,0.828,5735.010
+omp,16,dynamic,16384,3,5.230,57.140,5.730,12.031,0.752,4004.640
+cuda,16,-,-,3,3.000,9.430,5.700,5.027,0.314,1254.590
+--- 2. thread trace   2026-12-03 10:11:03
+train8,train,8,guided,1024,5,5710.500,5550.810,-2.80,4
+train16,train,16,dynamic,16384,5,4012.780,3926.410,-2.15,5
+clust8_static,clustered,8,static,0,5,3277.570,3311.880,1.05,1
+clust8_dyn64,clustered,8,dynamic,64,5,467.370,468.720,0.29,4
+wrote results/util_20261203_1003/gantt_train8.svg
+wrote results/util_20261203_1003/gantt_clustered8.svg
+wrote results/util_20261203_1003/gantt_train16.svg
+--- 3. GPU lanes   2026-12-03 10:14:38
+input      : data/wikitext-103/train.txt
+bytes      : 539295549
+words      : 104066999  (short 104066991, long 8; threshold 64)
+tokens     : 117920140
+self-check : 0 mismatches vs encode_word
+k_short unsorted: warps 3252094  lane util (iterations) 0.3942  (lookups) 0.2302
+k_short sorted  : warps 3212861  lane util (iterations) 0.9875  (lookups) 0.9902
+k_long          : words 8  rounds 196  active threads in lookup loop 0.1687  (mean 43.2 of 256)
+input      : data/mixed/clustered.txt
+bytes      : 5898622
+words      : 751690  (short 746690, long 5000; threshold 64)
+tokens     : 1450508
+self-check : 0 mismatches vs encode_word
+k_short unsorted: warps 23179  lane util (iterations) 0.3924  (lookups) 0.2292
+k_short sorted  : warps 22600  lane util (iterations) 0.9859  (lookups) 0.9890
+k_long          : words 5000  rounds 818848  active threads in lookup loop 0.7456  (mean 190.9 of 256)
+input      : data/long/words_64.txt
+bytes      : 262079
+words      : 4032  (short 1, long 4031; threshold 64)
+tokens     : 80499
+self-check : 0 mismatches vs encode_word
+k_short unsorted: warps 1  lane util (iterations) 0.0312  (lookups) 0.0312
+k_short sorted  : warps 1  lane util (iterations) 0.0312  (lookups) 0.0312
+k_long          : words 4031  rounds 164867  active threads in lookup loop 0.1561  (mean 40.0 of 256)
+input      : data/long/words_4096.txt
+bytes      : 258110
+words      : 63  (short 0, long 63; threshold 64)
+tokens     : 77220
+self-check : 0 mismatches vs encode_word
+k_short unsorted: warps 0  lane util (iterations) 0.0000  (lookups) 0.0000
+k_short sorted  : warps 0  lane util (iterations) 0.0000  (lookups) 0.0000
+k_long          : words 63  rounds 47960  active threads in lookup loop 1.0000  (mean 256.0 of 256)
+--- end   2026-12-03 10:14:57   load 4.36 4.63 2.93
+done: results/util_20261203_1003

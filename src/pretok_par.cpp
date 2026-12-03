@@ -1,6 +1,7 @@
 // Parallel pre-tokenization: cut the text at safe positions, pre-tokenize the pieces in
 // parallel, shift each piece's offsets by its start, and concatenate.
 #include "pretok_par.hpp"
+#include "thread_trace.hpp"
 
 #include <omp.h>
 
@@ -56,12 +57,17 @@ SpanVec pretokenize_parallel(const std::string &text, int nchunks, std::vector<s
     if (cuts_out)
         cuts_out->assign(bounds.begin() + 1, bounds.end() - 1);
     tm.cut_ms = (omp_get_wtime() - t0) * 1000;
+    ThreadTrace *const tr = g_trace; // Task 11: null unless bpe_omp --thread-trace
+    if (tr)
+        tr->serial(TS_PRETOK_CUT, t0, omp_get_wtime());
     if (P == 1)
     {
         t0 = omp_get_wtime();
         const auto v = Tokenizer::pretokenize(text);
         SpanVec r(v.begin(), v.end());
         tm.scan_ms = tm.parallel_ms = (omp_get_wtime() - t0) * 1000;
+        if (tr)
+            tr->serial(TS_PRETOK_SEQ, t0, omp_get_wtime());
         if (times)
             *times = tm;
         return r;
@@ -82,10 +88,15 @@ SpanVec pretokenize_parallel(const std::string &text, int nchunks, std::vector<s
         parts[p] = Tokenizer::pretokenize(piece);
         for (Span &s : parts[p])
             s.offset += lo; // 3. back to positions in the whole text
+        const double c = omp_get_wtime();
         copy_ms[p] = (b - a) * 1000;
-        scan_ms[p] = (omp_get_wtime() - b) * 1000;
+        scan_ms[p] = (c - b) * 1000;
+        if (tr)
+            tr->busy(TS_PRETOK_PIECES, a, c);
     }
     tm.parallel_ms = (omp_get_wtime() - t0) * 1000;
+    if (tr)
+        tr->wall(TS_PRETOK_PIECES, t0, omp_get_wtime());
     tm.copy_ms = *std::max_element(copy_ms.begin(), copy_ms.end());
     tm.scan_ms = *std::max_element(scan_ms.begin(), scan_ms.end());
 
@@ -96,11 +107,20 @@ SpanVec pretokenize_parallel(const std::string &text, int nchunks, std::vector<s
     t0 = omp_get_wtime();
     SpanVec out(start[P]); // not zero-filled; first touched by the parallel copy below
     tm.alloc_ms = (omp_get_wtime() - t0) * 1000;
+    if (tr)
+        tr->serial(TS_PRETOK_ALLOC, t0, omp_get_wtime());
     t0 = omp_get_wtime();
 #pragma omp parallel for schedule(static, 1) num_threads(P)
     for (int p = 0; p < P; p++)
+    {
+        const double a = tr ? omp_get_wtime() : 0;
         std::copy(parts[p].begin(), parts[p].end(), out.begin() + start[p]);
+        if (tr)
+            tr->busy(TS_PRETOK_CONCAT, a, omp_get_wtime());
+    }
     tm.concat_ms = (omp_get_wtime() - t0) * 1000;
+    if (tr)
+        tr->wall(TS_PRETOK_CONCAT, t0, omp_get_wtime());
     if (times)
         *times = tm;
     return out;

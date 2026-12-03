@@ -17,6 +17,7 @@ import re
 from pathlib import Path
 
 import blockbpe_report  # scripts/blockbpe_report.py (Task 9)
+import util_report  # scripts/util_report.py (Task 11)
 import weak_report  # scripts/weak_report.py (Task 10)
 import crossover_report  # scripts/crossover_report.py (Task 7 / Task 8)
 
@@ -130,6 +131,8 @@ def main():
                     help="Task 9 run directory of scripts/run_blockbpe.sh (blockbpe.csv + raw/)")
     ap.add_argument("--weak", default=None,
                     help="Task 10 run directory of scripts/run_weak.sh (weak.csv + inputs.csv + raw/)")
+    ap.add_argument("--util", default=None,
+                    help="Task 11 run directory of scripts/run_util.sh (cpu_time.csv, trace.csv, raw/)")
     args = ap.parse_args()
     d = Path(args.run_dir)
     # Paths shown in the document are relative to the repo that holds the output (docs/..).
@@ -187,6 +190,8 @@ def main():
         cmd_extra += f" --blockbpe {rel(args.blockbpe)}"
     if args.weak:
         cmd_extra += f" --weak {rel(args.weak)}"
+    if args.util:
+        cmd_extra += f" --util {rel(args.util)}"
     w(f"由 `python3 scripts/make_results.py {shown}{cmd_extra}` 產生，不要手改。{trial}\n")
 
     # ------------------------------------------------------------ 1. comparison table
@@ -442,13 +447,21 @@ def main():
         item("Weak scaling（每個 thread 固定約 32 MiB）", w_dir, w_ab, w_reason,
              "已查證（數字、分段時間）／推斷（記憶體頻寬、turbo 頻率）", w_extra + ["完整表格見附錄 K。"])
 
+    util_app = ""
+    if args.util:
+        u_dir, u_ab, u_reason, u_extra, util_app = util_report.report(
+            args.util, cuda, shown=lambda p: os.path.relpath(Path(p).resolve(), repo_root))
+        item("Thread 使用率（每個 thread 有多少時間在做事、閒置在哪裡）", u_dir, u_ab, u_reason,
+             "已查證（/usr/bin/time、trace、重算、附錄 L 的兩個小實驗）／推斷（每個 thread 變慢的硬體原因）",
+             u_extra + ["完整表格見附錄 L。"])
+
     for i, (title, direction, ab, reason, level, extra) in enumerate(items, 1):
         w(f"### 2.{i} {title}\n")
         w(f"- **方向**：{direction}")
         w(f"- **A/B**：{ab}")
         w(f"- **原因**：{reason}")
         for e in extra:
-            w(f"\n{e}\n" if e.startswith("|") else f"- {e}")
+            w(f"\n{e}\n" if e.startswith(("|", "![")) else f"- {e}")  # tables and images are not bullets
         w(f"- **證據等級**：{level}\n")
 
     # ------------------------------------------------------------ 3. appendix
@@ -482,6 +495,8 @@ def main():
         w(bbpe_app)
     if weak_app:
         w(weak_app)
+    if util_app:
+        w(util_app)
 
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text("\n".join(L))

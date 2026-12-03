@@ -1,6 +1,6 @@
 # 結果
 
-由 `python3 scripts/make_results.py results/m4_20261122_1641 --crossover results/crossover_20261123_0406 --crossover results/crossover_20261123_0412_rerun --warm results/crossover_warm_20261123_0417 --warm results/crossover_warm_20261123_0424_rerun --blockbpe results/blockbpe_20261202_0804 --weak results/weak_20261203_0947` 產生，不要手改。
+由 `python3 scripts/make_results.py results/m4_20261122_1641 --crossover results/crossover_20261123_0406 --crossover results/crossover_20261123_0412_rerun --warm results/crossover_warm_20261123_0417 --warm results/crossover_warm_20261123_0424_rerun --blockbpe results/blockbpe_20261202_0804 --weak results/weak_20261203_0947 --util results/util_20261203_1003` 產生，不要手改。
 
 ## 1. 結果對照表（train）
 
@@ -279,6 +279,93 @@ git status --porcelain:
 
 - 完整表格見附錄 K。
 - **證據等級**：已查證（數字、分段時間）／推斷（記憶體頻寬、turbo 頻率）
+
+### 2.18 Thread 使用率（每個 thread 有多少時間在做事、閒置在哪裡）
+
+- **方向**：使用率高；損失主要不是閒置，而是每個 thread 變慢（Task 10）
+- **A/B**：整個 process（train，含讀檔）：OpenMP 8 threads 平均 6.62 個核心在跑（使用率 0.83），16 threads 12.03（0.75），CUDA 5.03。程式計時區間內（trace）：8 threads 0.98、16 threads 0.97；encode 迴圈 1.00／1.00。mixed clustered 8 threads 的 encode：static 使用率 0.14（3,288 ms）→ dynamic 64 1.00（446 ms）。GPU k_short（train）lane 使用率：未排序 0.39，依長度排序 0.99（以 merge 迴圈次數計）。
+- **原因**：(1) **train 上 thread 幾乎都在做事**：8 threads 的計時區間內只有 2% 是閒置（已查證）。閒置主要在兩處：pretokenize 各塊（占閒置的 41%）是每個 thread 固定一塊，各塊 byte 數相同但內容不同，最快的一塊比最慢的少約 20%，沒有負載平衡（已查證：trace）；「其他循序段」（50%）是 pretokenize 結束時 master 釋放各塊的 Span 陣列（約 1.66 GB，約 60 ms，其他 thread 等它；已查證：附錄 L 的小實驗 B）。encode 迴圈的 barrier 等待幾乎是 0。(2) **效率損失不是閒置**：CPU 總時間（user + sys）從 1 thread 的 37.9 s 增加到 8 threads 的 46.3 s、16 threads 的 62.9 s（已查證），同樣的工作花了更多 CPU 時間，也就是每個 thread 變慢；這和 Task 10 的 weak scaling 結論一致（原因：共用的 L3／記憶體頻寬、hyper-threading，推斷）。整個 process 的使用率（8 threads 0.83）比計時區間內低，是因為 wall 還包含循序的載入 vocab 與讀檔（約 1.3 s）。(3) **long word 集中時 static 會讓多數 thread 閒置**：mixed clustered 的 5,000 個長 word 都落在同一段，static 把它們分給同一個 thread，其他 thread 很快做完就等（已查證：時間軸圖）；dynamic 64 把它們分散，使用率接近 1。(4) **GPU**：k_short 一個 thread 一個 word，同一個 warp 的 32 個 word 長度不同，merge 迴圈次數不同，短的先做完就閒置，要等最長的（lane 使用率約 0.39，以查詢次數算約 0.23）；依長度排序後同一個 warp 的 word 長度相同，使用率接近 1（已查證：重算）。這和 M4 實測 k_short 變快一致，但排序本身的成本比省下的多（D34）。k_long 在 words_64 時每輪只有約 40 個 thread 有 pair 可查（0.16），words_4096 時 256 個全滿（已查證：重算）；這也是 Task 9 中 words_64 輸給 blockbpe 128 的原因之一（推斷）。(5) **trace 的額外成本**：train 上 trace 開反而快 2–3%。小實驗 A（附錄 L）查證這是 heap 位置造成的：`tbuf`（各 thread 輸出 buffer 的 vector 標頭，24 bytes 一個，在 encode 迴圈中每次 push_back 都會寫）有 false sharing，trace 的配置讓這個陣列換了 cache line 對齊；把每個標頭補滿一條 cache line 後，trace 開關差距 ≤ 1.5%，而且 encode 迴圈快約 7%。trace 本身沒有可量到的成本。
+- 量測：`results/util_20261203_1003`，2026-12-03 10:03:02 – 2026-12-03 10:14:57，開跑時 load 0.31、GPU 閒置（`conditions.txt`）；程式版本 `81403d5`。沒有 perf（`perf_event_paranoid` = 4）也沒有 ncu／nsys，所以用下面三種方法；全部設定計時前都先 `cmp`（全部一致）。
+- **(1) 整個 process 的 CPU 使用率**（`/usr/bin/time -f "%e %U %S"`，train，1 次暖機後 3 次的中位數）。平均同時在跑的核心數 = (user + sys) ÷ wall，使用率 = 它 ÷ T。wall 包含程式計時區間（total）以外的部分：載入 vocab／merges、讀 539 MB 的檔案、CUDA 的 context 建立與 hash table 上傳，這段大多是循序的，所以使用率會被它拉低；表中最後一欄列出這段的長度：
+
+| 版本 | schedule | wall (s) | user (s) | sys (s) | 平均核心數 | 使用率 | 其中 total (s) | total 以外 (s) |
+|---|---|---|---|---|---|---|---|---|
+| OpenMP 1 | static 預設 | 37.95 | 35.59 | 2.33 | 1.00 | **1.00** | 36.74 | 1.21 |
+| OpenMP 2 | guided 1024 | 21.42 | 38.24 | 3.22 | 1.94 | **0.97** | 20.17 | 1.25 |
+| OpenMP 4 | dynamic 16384 | 11.31 | 37.71 | 3.35 | 3.64 | **0.91** | 10.06 | 1.25 |
+| OpenMP 8 | guided 1024 | 7.02 | 42.34 | 3.98 | 6.62 | **0.83** | 5.74 | 1.28 |
+| OpenMP 16 | dynamic 16384 | 5.23 | 57.14 | 5.73 | 12.03 | **0.75** | 4.00 | 1.23 |
+| CUDA（預設） | — | 3.00 | 9.43 | 5.70 | 5.03 | 0.31（÷16） | 1.25 | 1.75 |
+
+- **(2) 各階段的使用率：train，8 threads（guided 1024）**（`--thread-trace`，5 次的中位數；使用率 = Σ 各 thread 忙碌時間 ÷ (T × 該階段 wall)，閒置 = T × wall − Σ 忙碌，也就是等 barrier 或還沒開始的時間）：
+
+| 階段 | wall (ms) | 使用率 | 閒置 thread·ms | 占全部閒置 |
+|---|---|---|---|---|
+| pretokenize 各塊 | 769 | 0.94 | 344 | 41% |
+| 配置（循序） | 0.02 | 0.12 | 0.11 | 0% |
+| 串接 | 173 | 0.96 | 59.72 | 7% |
+| encode 配置（循序） | 0.02 | 0.12 | 0.14 | 0% |
+| encode 迴圈 | 4,445 | 1.00 | 2.00 | 0% |
+| scan（兩趟） | 39.30 | 0.99 | 4.40 | 1% |
+| 輸出配置（循序） | 0.02 | 0.12 | 0.15 | 0% |
+| copy（寫出） | 67.30 | 0.99 | 4.48 | 1% |
+| 其他循序段 | 59.74 | 0.12 | 418 | 50% |
+| **全部** | 5,551 | **0.98** | 834 | 100% |
+
+- **(2) 各階段的使用率：train，16 threads（dynamic 16384）**（`--thread-trace`，5 次的中位數；使用率 = Σ 各 thread 忙碌時間 ÷ (T × 該階段 wall)，閒置 = T × wall − Σ 忙碌，也就是等 barrier 或還沒開始的時間）：
+
+| 階段 | wall (ms) | 使用率 | 閒置 thread·ms | 占全部閒置 |
+|---|---|---|---|---|
+| pretokenize 各塊 | 612 | 0.91 | 910 | 47% |
+| 配置（循序） | 0.02 | 0.06 | 0.26 | 0% |
+| 串接 | 171 | 0.98 | 53.37 | 3% |
+| encode 配置（循序） | 0.02 | 0.06 | 0.31 | 0% |
+| encode 迴圈 | 2,963 | 1.00 | 45.03 | 2% |
+| scan（兩趟） | 40.18 | 0.98 | 11.71 | 1% |
+| 輸出配置（循序） | 0.02 | 0.06 | 0.34 | 0% |
+| copy（寫出） | 64.27 | 0.98 | 24.57 | 1% |
+| 其他循序段 | 58.08 | 0.06 | 871 | 45% |
+| **全部** | 3,926 | **0.97** | 1,917 | 100% |
+
+- **mixed clustered（長 word 集中在一段），8 threads：static vs dynamic 64**（中位數）：
+
+| 階段 | static wall (ms) | static 使用率 | dynamic 64 wall (ms) | dynamic 64 使用率 |
+|---|---|---|---|---|
+| pretokenize 各塊 | 19.83 | 0.66 | 19.43 | 0.66 |
+| 串接 | 1.92 | 0.63 | 2.01 | 0.60 |
+| encode 迴圈 | 3,288 | 0.14 | 446 | 1.00 |
+| scan（兩趟） | 0.39 | 0.68 | 0.10 | 0.89 |
+| copy（寫出） | 1.54 | 0.95 | 1.24 | 0.43 |
+| **全部** | 3,312 | 0.14 | 469 | 0.98 |
+
+- **trace 的額外成本**（同一設定 trace 關／開交替各量 5 次，total 中位數；要求 ≤ 2%）：
+
+| 設定 | 次數 | total 關 (ms) | total 開 (ms) | 差 |
+|---|---|---|---|---|
+| train，8 threads（guided 1024） | 5 | 5,710 | 5,551 | -2.80% |
+| train，16 threads（dynamic 16384） | 5 | 4,013 | 3,926 | -2.15% |
+| mixed clustered，8 threads，static | 5 | 3,278 | 3,312 | +1.05% |
+| mixed clustered，8 threads，dynamic 64 | 5 | 467 | 469 | +0.29% |
+
+- 時間軸圖（每個 thread 一列，色塊是忙碌，空白是等 barrier／閒置；畫的是 total 為中位數的那一次）：[`gantt_clustered8.svg`](../results/util_20261203_1003/gantt_clustered8.svg)、[`gantt_train16.svg`](../results/util_20261203_1003/gantt_train16.svg)、[`gantt_train8.svg`](../results/util_20261203_1003/gantt_train8.svg)。
+
+![gantt_train8](../results/util_20261203_1003/gantt_train8.png)
+
+
+![gantt_clustered8](../results/util_20261203_1003/gantt_clustered8.png)
+
+- **(3) GPU 的 lane 使用率**（不是硬體量到的 warp execution efficiency，而是「lane 有沒有工作」的比例：用 `bin/util_gpu_lanes` 在 CPU 上照 kernel 的迴圈重跑一遍，算出每個 GPU thread 的工作量）。k_short：warp = launch 順序上連續 32 個 word，使用率 = Σ lane 工作 ÷ (32 × 最大 lane 工作)，以 32 × 最大值加權平均；工作量用兩種算法：merge 迴圈次數（題目定義）／hash 查詢次數（每輪查 n − 1 個 pair，較接近實際時間）。排序 = D34 的 `--sort length`。k_long：每輪查 pair 的迴圈中有 pair 可查的 thread 數 ÷ 256。重跑的 merge 結果和 `encode_word` 逐 word 比對（最後一欄），長 word 的輪數也和 GPU 回報的 `long rounds` 相同（GPU 不計最後一輪找不到 pair 的那次，差值正好是長 word 數）。
+
+| 輸入 | 短／長 word | k_short 未排序（次數／查詢） | k_short 排序 | k_long active threads | 不一致 word 數 |
+|---|---|---|---|---|---|
+| train | 104,066,991 / 8 | 0.39 / 0.23 | 0.99 / 0.99 | 0.17（平均 43 / 256） | 0 |
+| clustered | 746,690 / 5,000 | 0.39 / 0.23 | 0.99 / 0.99 | 0.75（平均 191 / 256） | 0 |
+| words_64 | 1 / 4,031 | 0.03 / 0.03 | 0.03 / 0.03 | 0.16（平均 40 / 256） | 0 |
+| words_4096 | 0 / 63 | — | — | 1.00（平均 256 / 256） | 0 |
+
+- 對照實測（M4 `cuda.csv`，train）：k_short 未排序 153 ms、排序 88.09 ms（1.74 倍）；但排序本身（CPU）115 ms，加上 H2D 多傳 order 陣列，encode 反而從 406 變成 512 ms（§2 的 D34）。
+- 完整表格見附錄 L。
+- **證據等級**：已查證（/usr/bin/time、trace、重算、附錄 L 的兩個小實驗）／推斷（每個 thread 變慢的硬體原因）
 
 ## 附錄
 
@@ -877,3 +964,163 @@ git status --porcelain:
 ```
 
 每個設定的完整輸出在 `results/weak_20261203_0947/raw/`，執行紀錄在 `results/weak_20261203_0947/run.log`。
+
+### L. Thread 使用率（results/util_20261203_1003）
+
+`cpu_time.csv`：
+
+| version | threads | schedule | chunk | runs | wall_s | user_s | sys_s | cpus | util | total_ms |
+|---|---|---|---|---|---|---|---|---|---|---|
+| omp | 1 | static | 0 | 3 | 37.950 | 35.590 | 2.330 | 1.000 | 1.000 | 36737.510 |
+| omp | 2 | guided | 1024 | 3 | 21.420 | 38.240 | 3.220 | 1.937 | 0.969 | 20168.830 |
+| omp | 4 | dynamic | 16384 | 3 | 11.310 | 37.710 | 3.350 | 3.641 | 0.910 | 10064.560 |
+| omp | 8 | guided | 1024 | 3 | 7.020 | 42.340 | 3.980 | 6.623 | 0.828 | 5735.010 |
+| omp | 16 | dynamic | 16384 | 3 | 5.230 | 57.140 | 5.730 | 12.031 | 0.752 | 4004.640 |
+| cuda | 16 | - | - | 3 | 3.000 | 9.430 | 5.700 | 5.027 | 0.314 | 1254.590 |
+
+`trace.csv`：
+
+| name | input | threads | schedule | chunk | runs | total_off_ms | total_on_ms | overhead_pct | median_run |
+|---|---|---|---|---|---|---|---|---|---|
+| train8 | train | 8 | guided | 1024 | 5 | 5710.500 | 5550.810 | -2.80 | 4 |
+| train16 | train | 16 | dynamic | 16384 | 5 | 4012.780 | 3926.410 | -2.15 | 5 |
+| clust8_static | clustered | 8 | static | 0 | 5 | 3277.570 | 3311.880 | 1.05 | 1 |
+| clust8_dyn64 | clustered | 8 | dynamic | 64 | 5 | 467.370 | 468.720 | 0.29 | 4 |
+
+`raw/lanes_clustered.txt`：
+
+```
+input      : data/mixed/clustered.txt
+bytes      : 5898622
+words      : 751690  (short 746690, long 5000; threshold 64)
+tokens     : 1450508
+self-check : 0 mismatches vs encode_word
+k_short unsorted: warps 23179  lane util (iterations) 0.3924  (lookups) 0.2292
+k_short sorted  : warps 22600  lane util (iterations) 0.9859  (lookups) 0.9890
+k_long          : words 5000  rounds 818848  active threads in lookup loop 0.7456  (mean 190.9 of 256)
+```
+
+`raw/lanes_train.txt`：
+
+```
+input      : data/wikitext-103/train.txt
+bytes      : 539295549
+words      : 104066999  (short 104066991, long 8; threshold 64)
+tokens     : 117920140
+self-check : 0 mismatches vs encode_word
+k_short unsorted: warps 3252094  lane util (iterations) 0.3942  (lookups) 0.2302
+k_short sorted  : warps 3212861  lane util (iterations) 0.9875  (lookups) 0.9902
+k_long          : words 8  rounds 196  active threads in lookup loop 0.1687  (mean 43.2 of 256)
+```
+
+`raw/lanes_words_4096.txt`：
+
+```
+input      : data/long/words_4096.txt
+bytes      : 258110
+words      : 63  (short 0, long 63; threshold 64)
+tokens     : 77220
+self-check : 0 mismatches vs encode_word
+k_short unsorted: warps 0  lane util (iterations) 0.0000  (lookups) 0.0000
+k_short sorted  : warps 0  lane util (iterations) 0.0000  (lookups) 0.0000
+k_long          : words 63  rounds 47960  active threads in lookup loop 1.0000  (mean 256.0 of 256)
+```
+
+`raw/lanes_words_64.txt`：
+
+```
+input      : data/long/words_64.txt
+bytes      : 262079
+words      : 4032  (short 1, long 4031; threshold 64)
+tokens     : 80499
+self-check : 0 mismatches vs encode_word
+k_short unsorted: warps 1  lane util (iterations) 0.0312  (lookups) 0.0312
+k_short sorted  : warps 1  lane util (iterations) 0.0312  (lookups) 0.0312
+k_long          : words 4031  rounds 164867  active threads in lookup loop 0.1561  (mean 40.0 of 256)
+```
+
+開跑前後的狀況：
+
+```
+before: 2026-12-03 10:03:02
+uptime:  10:03:02 up 2 days, 12:26,  7 users,  load average: 0.31, 1.04, 1.23
+who | wc -l: 0
+gpu: util 0%, compute apps 0, 9 MiB used
+worktree: /mnt/home/2026/shinewu/PP-BPE-project
+git rev-parse HEAD: 81403d5e220214e07213530b9ef280ccf943bb3d
+git status --porcelain:
+   M Makefile
+   M src/main_omp.cpp
+   M src/pretok_par.cpp
+  ?? results/util_20261203_1003/
+  ?? scripts/plot_gantt.py
+  ?? scripts/run_util.sh
+  ?? src/thread_trace.hpp
+  ?? src/util_gpu_lanes.cpp
+  (end of git status)
+after: 2026-12-03 10:14:57
+uptime:  10:14:57 up 2 days, 12:38,  7 users,  load average: 4.36, 4.63, 2.93
+who | wc -l: 0
+gpu: util 0%, compute apps 0, 9 MiB used
+worktree: /mnt/home/2026/shinewu/PP-BPE-project
+git rev-parse HEAD: 81403d5e220214e07213530b9ef280ccf943bb3d
+git status --porcelain:
+   M Makefile
+   M src/main_omp.cpp
+   M src/pretok_par.cpp
+  ?? results/util_20261203_1003/
+  ?? scripts/plot_gantt.py
+  ?? scripts/run_util.sh
+  ?? scripts/util_report.py
+  ?? src/thread_trace.hpp
+  ?? src/util_gpu_lanes.cpp
+  (end of git status)
+```
+
+每次 trace 的原始資料在 `results/util_20261203_1003/raw/trace_*.csv`；圖由 `scripts/plot_gantt.py` 重新產生（指令在 `scripts/run_util.sh`）。
+
+另外的兩個小實驗（臨時版本，未 commit；patch 與數字在 `results/util_20261203_1003/side_experiments.md`）：
+
+```
+# Side experiments (Task 11, 2026-12-03, after run_util.sh; implementer)
+
+Not part of run_util.sh. Built from temporary copies of the sources in the scratchpad (not committed);
+the patches are below so they can be redone. Machine: ws-2080ti-01, train, 8 threads, guided 1024,
+--pretok par. These ran right after run_util.sh, with load 2.7-5.8 (mostly these runs themselves), so
+the numbers are indicative; each comparison alternates the variants in the same loop.
+
+## A. Why "trace on" was faster than "trace off" (trace.csv: train8 -2.80%, train16 -2.15%)
+
+1. Reversed order (on first, then off), 4 pairs, encode phase1 ms:
+   on 4422.80 / off 4598.41, on 4447.28 / off 4636.34, on 4560.66 / off 4633.09, on 4457.04 / off 4605.46
+   -> not an order effect.
+2. Alignment of the per-thread buffer headers (`std::vector<std::vector<int32_t>> tbuf(threads)`;
+   every push_back in the encode loop writes the owning thread's header, 24 bytes each, so 8 headers
+   share 3-4 cache lines): printed `tbuf.data() % 64` on test.txt:
+   trace off: 0, trace on: 48 (the trace's own allocations shift the heap).
+3. Padded headers (one 64-byte line per thread), 3 rounds, encode phase1 ms:
+   round 1: orig_off 4618.16  orig_on 4428.68  pad_off 4278.52  pad_on 4260.91
+   round 2: orig_off 4584.19  orig_on 4457.19  pad_off 4290.23  pad_on 4341.01
+   round 3: orig_off 4563.99  orig_on 4433.17  pad_off 4280.35  pad_on 4317.34
+   -> padded: on and off within ~1.5% of each other, and ~7% faster than the current code with the
+      trace off. The current code has false sharing on the tbuf headers; how much it costs depends on
+      where the heap happens to place the array. The trace itself adds no measurable cost.
+   The padded build's output was checked with cmp against bpe_seq (test.txt): identical.
+   Patch (src/main_omp.cpp):
+     -            std::vector<std::vector<int32_t>> tbuf(threads); // per-thread token buffer
+     +            struct alignas(64) PadVec { std::vector<int32_t> v; };
+     +            std::vector<PadVec> tbuf(threads); // padded: one cache line per header
+     and tbuf[x] -> tbuf[x].v in the three places that use it.
+
+## B. The serial gap after the concat (trace: ~58 ms between pretok_concat and enc_alloc)
+
+Explicitly freeing `parts` (the per-piece Span vectors, ~1.66 GB in total) at the end of
+pretokenize_parallel, timed: 62.86 ms, 63.26 ms (2 runs). This is the gap: the destructor runs on the
+master thread while the other threads wait.
+   Patch (src/pretok_par.cpp, before `if (times) *times = tm; return out;`):
+     {
+         const double f0 = omp_get_wtime();
+         std::vector<std::vector<Span>>().swap(parts);
+         std::fprintf(stderr, "free parts: %.2f ms\n", (omp_get_wtime() - f0) * 1000);
+     }
+```

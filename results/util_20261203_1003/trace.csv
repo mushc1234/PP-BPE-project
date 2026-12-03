@@ -1,0 +1,5 @@
+name,input,threads,schedule,chunk,runs,total_off_ms,total_on_ms,overhead_pct,median_run
+train8,train,8,guided,1024,5,5710.500,5550.810,-2.80,4
+train16,train,16,dynamic,16384,5,4012.780,3926.410,-2.15,5
+clust8_static,clustered,8,static,0,5,3277.570,3311.880,1.05,1
+clust8_dyn64,clustered,8,dynamic,64,5,467.370,468.720,0.29,4

@@ -1,0 +1,8 @@
+input      : data/long/words_4096.txt
+bytes      : 258110
+words      : 63  (short 0, long 63; threshold 64)
+tokens     : 77220
+self-check : 0 mismatches vs encode_word
+k_short unsorted: warps 0  lane util (iterations) 0.0000  (lookups) 0.0000
+k_short sorted  : warps 0  lane util (iterations) 0.0000  (lookups) 0.0000
+k_long          : words 63  rounds 47960  active threads in lookup loop 1.0000  (mean 256.0 of 256)

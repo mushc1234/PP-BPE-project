@@ -2,8 +2,10 @@
 //
 // Usage: bpe_omp <input.txt> [-o ids.bin] [--algo naive|heap] [--threads N]
 //                [--schedule static|dynamic|guided] [--chunk K] [--pretok seq|par]
-//                [--scratch on|off] [--warm] [--vocab path] [--merges path]
+//                [--scratch on|off] [--warm] [--thread-trace FILE] [--vocab path] [--merges path]
 //   --warm: run pretokenize + encode once untimed first, report the second run (Task 8).
+//   --thread-trace FILE: write every thread's busy interval in every parallel region of the reported
+//                        run to FILE (Task 11, src/thread_trace.hpp). Off by default.
 //   Same output (ids.bin) as `bpe_seq --algo naive`, byte for byte.
 //   Prints the same timing lines as bpe_seq (so scripts/bench.sh works), plus per-thread
 //   encode time / word count for the load-balance analysis.
@@ -29,6 +31,7 @@
 #include <fstream>
 #include <iostream>
 #include <limits>
+#include <memory>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -36,6 +39,7 @@
 #include "bpe.hpp"
 #include "default_init.hpp"
 #include "pretok_par.hpp"
+#include "thread_trace.hpp"
 
 using Clock = std::chrono::steady_clock;
 static double ms_since(Clock::time_point t0)
@@ -48,7 +52,7 @@ static void usage(const char *prog)
     std::cerr << "usage: " << prog
               << " <input.txt> [-o ids.bin] [--algo naive|heap] [--threads N]"
                  " [--schedule static|dynamic|guided] [--chunk K] [--pretok seq|par]"
-                 " [--scratch on|off] [--warm] [--vocab p] [--merges p]\n";
+                 " [--scratch on|off] [--warm] [--thread-trace FILE] [--vocab p] [--merges p]\n";
 }
 
 // In-place exclusive prefix sum of a[0..n-1]; a[n] receives the total. Parallel two-pass scan:
@@ -58,19 +62,30 @@ static void exclusive_scan(UninitVec<uint32_t> &a, size_t n)
 {
     const int T = omp_get_max_threads();
     std::vector<uint64_t> block_sum(T + 1, 0);
+    ThreadTrace *const tr = g_trace; // Task 11: null unless --thread-trace
+    const double w0 = tr ? omp_get_wtime() : 0;
 #pragma omp parallel num_threads(T)
     {
         const int t = omp_get_thread_num(), nt = omp_get_num_threads();
         const size_t lo = n * t / nt, hi = n * (t + 1) / nt;
+        double b0 = tr ? omp_get_wtime() : 0;
         uint64_t s = 0;
         for (size_t i = lo; i < hi; i++)
             s += a[i];
         block_sum[t + 1] = s;
+        if (tr)
+            tr->busy(TS_SCAN, b0, omp_get_wtime());
 #pragma omp barrier
 #pragma omp single
-        for (int k = 1; k <= nt; k++)
-            block_sum[k] += block_sum[k - 1];
+        {
+            b0 = tr ? omp_get_wtime() : 0;
+            for (int k = 1; k <= nt; k++)
+                block_sum[k] += block_sum[k - 1];
+            if (tr)
+                tr->busy(TS_SCAN, b0, omp_get_wtime());
+        }
         // (implicit barrier after single)
+        b0 = tr ? omp_get_wtime() : 0;
         uint64_t run = block_sum[t];
         for (size_t i = lo; i < hi; i++)
         {
@@ -78,7 +93,11 @@ static void exclusive_scan(UninitVec<uint32_t> &a, size_t n)
             a[i] = uint32_t(run);
             run += v;
         }
+        if (tr)
+            tr->busy(TS_SCAN, b0, omp_get_wtime());
     }
+    if (tr)
+        tr->wall(TS_SCAN, w0, omp_get_wtime());
     if (block_sum[T] > std::numeric_limits<uint32_t>::max())
         throw std::runtime_error("more than 2^32 tokens; widen the position array");
     a[n] = uint32_t(block_sum[T]);
@@ -86,7 +105,7 @@ static void exclusive_scan(UninitVec<uint32_t> &a, size_t n)
 
 int main(int argc, char **argv)
 {
-    std::string input, out_path, algo = "naive", schedule = "static", pretok = "seq", scratch = "on";
+    std::string input, out_path, algo = "naive", schedule = "static", pretok = "seq", scratch = "on", trace_path;
     std::string vocab = "data/gpt2/vocab.json", merges = "data/gpt2/merges.txt";
     int threads = omp_get_max_threads();
     int chunk = 0; // 0 = OpenMP's default chunk size for the chosen schedule
@@ -113,6 +132,8 @@ int main(int argc, char **argv)
             scratch = argv[++i];
         else if (!strcmp(argv[i], "--warm"))
             warm = true;
+        else if (!strcmp(argv[i], "--thread-trace") && i + 1 < argc)
+            trace_path = argv[++i];
         else
             input = argv[i];
     }
@@ -148,8 +169,17 @@ int main(int argc, char **argv)
         // reporting it, then time the second run (OpenMP thread team created, allocator and caches warm,
         // as in a long-running server). Without --warm there is one pass, exactly as before.
         const int passes = warm ? 2 : 1;
+        std::unique_ptr<ThreadTrace> trace;
+        if (!trace_path.empty())
+        {
+            trace.reset(new ThreadTrace(threads));
+            g_trace = trace.get();
+        }
+        ThreadTrace *const tr = g_trace;
         for (int pass = 0; pass < passes; pass++)
         {
+            if (tr)
+                tr->reset(); // only the reported (last) pass is kept
             // ---------------- pretokenize ----------------
             auto t0 = Clock::now();
             PretokTimes ptm;
@@ -160,7 +190,12 @@ int main(int argc, char **argv)
             if (pretok == "par" && threads > 1)
                 words_par = pretokenize_parallel(text, threads, nullptr, &ptm);
             else
+            {
+                const double a = tr ? omp_get_wtime() : 0;
                 words_seq = Tokenizer::pretokenize(text);
+                if (tr)
+                    tr->serial(TS_PRETOK_SEQ, a, omp_get_wtime());
+            }
             const Span *words = words_par.empty() ? words_seq.data() : words_par.data();
             const size_t n_words = words_par.empty() ? words_seq.size() : words_par.size();
             double t_pre = ms_since(t0);
@@ -174,6 +209,7 @@ int main(int argc, char **argv)
             t0 = Clock::now();
             double e_alloc = 0, e_phase1 = 0, e_scan = 0, e_copy = 0; // encode stages (D24)
             auto ts0 = Clock::now();
+            double w0 = tr ? omp_get_wtime() : 0;
 
             std::vector<std::vector<int32_t>> tbuf(threads); // per-thread token buffer
             // Not zero-filled (D24): phase 1 writes every index, so the pages are first touched in parallel.
@@ -181,10 +217,16 @@ int main(int argc, char **argv)
             UninitVec<uint32_t> off(n_words);                // start of word i in its thread's buffer
             UninitVec<uint8_t> owner(n_words);               // thread that encoded word i
             e_alloc = ms_since(ts0);
+            if (tr)
+            {
+                tr->serial(TS_ENC_ALLOC, w0, omp_get_wtime());
+                w0 = omp_get_wtime();
+            }
             ts0 = Clock::now();
 
     #pragma omp parallel
             {
+                const double b0 = tr ? omp_get_wtime() : 0;
                 const int tid = omp_get_thread_num();
                 std::vector<int32_t> &out = tbuf[tid];
                 // Each thread will hold ~ its share of the tokens; ~1.15 tokens per word on WikiText.
@@ -212,7 +254,11 @@ int main(int argc, char **argv)
                 // nowait: measure this thread's own work, not the wait for the slowest thread.
                 thread_ms[tid] = (omp_get_wtime() - ts) * 1000.0;
                 thread_words[tid] = my_words;
+                if (tr)
+                    tr->busy(TS_ENCODE, b0, omp_get_wtime());
             }
+            if (tr)
+                tr->wall(TS_ENCODE, w0, omp_get_wtime());
 
             for (int t = 0; t < threads; t++)
                 if (tbuf[t].size() > std::numeric_limits<uint32_t>::max())
@@ -223,14 +269,28 @@ int main(int argc, char **argv)
             exclusive_scan(cnt, n_words); // cnt[i] = output position of word i, cnt[n] = total
             e_scan = ms_since(ts0);
             ts0 = Clock::now();
+            w0 = tr ? omp_get_wtime() : 0;
             ids.resize(cnt[n_words]);
-
-    #pragma omp parallel for schedule(static)
-            for (size_t i = 0; i < n_words; i++)
+            if (tr)
             {
-                const int32_t *src = tbuf[owner[i]].data() + off[i];
-                std::copy(src, src + (cnt[i + 1] - cnt[i]), ids.data() + cnt[i]);
+                tr->serial(TS_RESIZE, w0, omp_get_wtime());
+                w0 = omp_get_wtime();
             }
+
+    #pragma omp parallel
+            {
+                const double b0 = tr ? omp_get_wtime() : 0;
+    #pragma omp for schedule(static) nowait
+                for (size_t i = 0; i < n_words; i++)
+                {
+                    const int32_t *src = tbuf[owner[i]].data() + off[i];
+                    std::copy(src, src + (cnt[i + 1] - cnt[i]), ids.data() + cnt[i]);
+                }
+                if (tr)
+                    tr->busy(TS_COPY, b0, omp_get_wtime());
+            }
+            if (tr)
+                tr->wall(TS_COPY, w0, omp_get_wtime());
 
             e_copy = ms_since(ts0); // includes ids.resize (zero-fill)
             double t_enc = ms_since(t0);
@@ -289,6 +349,11 @@ int main(int argc, char **argv)
             {
                 std::ofstream o(out_path, std::ios::binary);
                 o.write(reinterpret_cast<const char *>(ids.data()), ids.size() * sizeof(int32_t));
+            }
+            if (tr)
+            {
+                tr->write(trace_path);
+                std::printf("thread trace: %s\n", trace_path.c_str());
             }
         }
     }

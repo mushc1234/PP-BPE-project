@@ -1,0 +1,8 @@
+input      : data/wikitext-103/train.txt
+bytes      : 539295549
+words      : 104066999  (short 104066991, long 8; threshold 64)
+tokens     : 117920140
+self-check : 0 mismatches vs encode_word
+k_short unsorted: warps 3252094  lane util (iterations) 0.3942  (lookups) 0.2302
+k_short sorted  : warps 3212861  lane util (iterations) 0.9875  (lookups) 0.9902
+k_long          : words 8  rounds 196  active threads in lookup loop 0.1687  (mean 43.2 of 256)

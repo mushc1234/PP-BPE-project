@@ -1,0 +1,51 @@
+algorithm  : naive (scratch)
+threads    : 4
+schedule   : dynamic (requested dynamic, chunk 16384)
+pretok mode: par
+bytes      : 539295549
+words      : 104066999
+tokens     : 117920140
+pretokenize: 1526.95 ms
+encode     : 8526.45 ms
+total      : 10053.40 ms  (11729373 tokens/s)
+stage pretok: cut 0.00 | parallel 1229.47 (max piece: copy 95.00, scan 1128.27) | alloc 0.01 | concat 231.58 ms
+stage encode: alloc 0.03 | phase1 8370.11 | scan 42.05 | resize+copy 114.27 ms
+thread 0   :    8370.10 ms      26177463 words
+thread 1   :    8369.01 ms      26017792 words
+thread 2   :    8366.96 ms      25853952 words
+thread 3   :    8369.81 ms      26017792 words
+imbalance  : 1.000 (max/mean thread encode time)
+algorithm  : naive (scratch)
+threads    : 4
+schedule   : dynamic (requested dynamic, chunk 16384)
+pretok mode: par
+bytes      : 539295549
+words      : 104066999
+tokens     : 117920140
+pretokenize: 1534.52 ms
+encode     : 8530.04 ms
+total      : 10064.56 ms  (11716373 tokens/s)
+stage pretok: cut 0.00 | parallel 1241.08 (max piece: copy 87.99, scan 1148.16) | alloc 0.01 | concat 231.79 ms
+stage encode: alloc 0.02 | phase1 8364.25 | scan 51.39 | resize+copy 114.38 ms
+thread 0   :    8364.24 ms      25948087 words
+thread 1   :    8363.63 ms      26017792 words
+thread 2   :    8363.48 ms      26066944 words
+thread 3   :    8360.70 ms      26034176 words
+imbalance  : 1.000 (max/mean thread encode time)
+algorithm  : naive (scratch)
+threads    : 4
+schedule   : dynamic (requested dynamic, chunk 16384)
+pretok mode: par
+bytes      : 539295549
+words      : 104066999
+tokens     : 117920140
+pretokenize: 1543.69 ms
+encode     : 8594.59 ms
+total      : 10138.28 ms  (11631182 tokens/s)
+stage pretok: cut 0.00 | parallel 1245.94 (max piece: copy 83.43, scan 1148.97) | alloc 0.01 | concat 236.98 ms
+stage encode: alloc 0.02 | phase1 8434.89 | scan 43.83 | resize+copy 115.85 ms
+thread 0   :    8433.03 ms      25690112 words
+thread 1   :    8434.78 ms      26193847 words
+thread 2   :    8434.49 ms      25886720 words
+thread 3   :    8433.44 ms      26296320 words
+imbalance  : 1.000 (max/mean thread encode time)
