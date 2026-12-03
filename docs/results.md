@@ -1,6 +1,6 @@
 # 結果
 
-由 `python3 scripts/make_results.py results/m4_20261122_1641 --crossover results/crossover_20261123_0406 --crossover results/crossover_20261123_0412_rerun --warm results/crossover_warm_20261123_0417 --warm results/crossover_warm_20261123_0424_rerun --blockbpe results/blockbpe_20261202_0804` 產生，不要手改。
+由 `python3 scripts/make_results.py results/m4_20261122_1641 --crossover results/crossover_20261123_0406 --crossover results/crossover_20261123_0412_rerun --warm results/crossover_warm_20261123_0417 --warm results/crossover_warm_20261123_0424_rerun --blockbpe results/blockbpe_20261202_0804 --weak results/weak_20261203_0947` 產生，不要手改。
 
 ## 1. 結果對照表（train）
 
@@ -243,6 +243,42 @@ git status --porcelain:
 
 - 完整表格見附錄 J。
 - **證據等級**：已查證（數字、輪數）／推斷（block 大小與 words_64 的原因）
+
+### 2.17 Weak scaling（每個 thread 固定約 32 MiB）
+
+- **方向**：變慢：8 threads 的 weak efficiency 0.81，16 threads 0.57；和 strong scaling（0.83、0.58）相近
+- **A/B**：每個 thread 約 32 MiB。T = 1 → 8 threads：total 2,291 → 2,846 ms，weak efficiency **0.81**（pretokenize 0.49、encode 0.87）；16 threads（hyper-threading）：0.57（pretokenize 0.29、encode 0.64）。strong scaling 同樣 thread 數：8 threads 0.83、16 threads 0.58。全部 10 個設定逐 token 一致（`cmp`）。
+- **原因**：(1) **效率比例上，pretokenize 掉得多**（8 threads：0.49 vs encode 0.87），但它只占 total 的一小部分；**以毫秒算，1 → 8 threads 多出的 550 ms 中 pretokenize 249、encode 301，兩者差不多**；8 → 16（hyper-threading）多出的 1,199 ms 中 encode 占 842（已查證）。(2) pretokenize：T = 1 時 `--pretok par` 走循序的 `Tokenizer::pretokenize`（`main_omp.cpp` 在 threads > 1 才平行），T ≥ 2 才有切塊、複製與串接，所以 T = 2 就降到 0.68（已查證：分段時間）；之後平行段與串接都隨總輸入變大而變慢：兩者都是大量記憶體配置與第一次寫入（每塊的字串複製、各 thread 的 Span vector 成長、串接的大陣列），推測受限於共用的記憶體頻寬與 page fault 處理（推斷）。(3) encode：工作量在各 thread 之間平均（raw 的 `thread` 行，最慢 ÷ 最快 ≤ 1.04，已查證），但每個 thread 編碼同樣 32 MiB 的時間從 2,017 ms 變成 8 threads 的 2,299 ms（+14%）、16 threads 的 3,090 ms（+53%）（已查證）。8 threads 時的變慢推測來自共用的 L3／記憶體頻寬與多核心同時運作時較低的 turbo 頻率（推斷）；16 threads 時兩個 thread 共用一個實體核心（§2.2，已查證）。(4) 和 strong scaling 相近，因為效率損失主要不是循序部分（Amdahl）造成的，而是每個 thread 的速度下降；weak scaling 增加的是每 thread 不變的工作，不能消除這種損失（推斷）。
+- 量測：`results/weak_20261203_0947`，2026-12-03 09:47:28 – 2026-12-03 09:53:20，開跑時 load 0.52、GPU 閒置（`conditions.txt`）；程式版本 `9547175`；每個設定 1 次暖機後量 5 次，取中位數。
+- 輸入：WikiText-103 train 的前 T × 32 MiB，在之後第一個換行處切斷（檔案不 commit，由 `scripts/run_weak.sh` 產生）。全部用 `bin/bpe_omp --pretok par --scratch on`；「§2.1 的 schedule」是 M4 掃描中該 thread 數 total 最低的組合，「固定 dynamic 16384」是排除 schedule 變化的對照組。weak efficiency = t(1) ÷ t(T)（同一組內），理想是 1。
+
+| 組 | T（threads） | schedule／chunk | 輸入 | tokens | pretokenize (ms) | encode (ms) | total (ms) | weak eff. pretok | weak eff. encode | weak eff. total | strong eff. total（§2.1） |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| §2.1 的 schedule | 1 | static 預設 | 32.0 MiB | 7,347,693 | 243 | 2,051 | 2,291 | 1.00 | 1.00 | **1.00** | 1.03 |
+| §2.1 的 schedule | 2 | guided 1024 | 64.0 MiB | 14,691,462 | 359 | 2,163 | 2,532 | 0.68 | 0.95 | **0.90** | 0.94 |
+| §2.1 的 schedule | 4 | dynamic 16384 | 128.0 MiB | 29,350,572 | 392 | 2,123 | 2,525 | 0.62 | 0.97 | **0.91** | 0.94 |
+| §2.1 的 schedule | 8 | guided 1024 | 256.0 MiB | 58,724,351 | 492 | 2,352 | 2,846 | 0.49 | 0.87 | **0.81** | 0.83 |
+| §2.1 的 schedule | 16 | dynamic 16384 | 512.0 MiB | 117,388,147 | 849 | 3,194 | 4,039 | 0.29 | 0.64 | **0.57** | 0.58 |
+| 固定 dynamic 16384 | 1 | dynamic 16384 | 32.0 MiB | 7,347,693 | 245 | 2,054 | 2,299 | 1.00 | 1.00 | **1.00** | 1.03 |
+| 固定 dynamic 16384 | 2 | dynamic 16384 | 64.0 MiB | 14,691,462 | 352 | 2,173 | 2,530 | 0.70 | 0.95 | **0.91** | 0.94 |
+| 固定 dynamic 16384 | 4 | dynamic 16384 | 128.0 MiB | 29,350,572 | 388 | 2,118 | 2,513 | 0.63 | 0.97 | **0.91** | 0.94 |
+| 固定 dynamic 16384 | 8 | dynamic 16384 | 256.0 MiB | 58,724,351 | 502 | 2,341 | 2,846 | 0.49 | 0.88 | **0.81** | 0.83 |
+| 固定 dynamic 16384 | 16 | dynamic 16384 | 512.0 MiB | 117,388,147 | 855 | 3,142 | 4,023 | 0.29 | 0.65 | **0.57** | 0.58 |
+
+- 沒有受干擾的格子：10 個設定 × 5 次中，total 超過同設定最小值 2 倍的有 0 次。
+- 兩組的 total 最多差 0.5%：weak scaling 的效率下降和 schedule 的選擇無關（已查證）。
+- **分段時間**（§2.1 的 schedule 組，ms，中位數；`stage pretok`／`stage encode` 行）。pretokenize 的「平行段」是平行 region 的 wall time（每塊先複製成一個字串，再跑 regex），「串接」是各 thread 把自己那塊的 word 平行複製進同一個大陣列（第一次寫入這些 page）；encode 的 phase1 是每個 thread 編碼自己的 word：
+
+| T | pretokenize | 平行段 | 串接 | encode | phase1 | scan | resize+copy |
+|---|---|---|---|---|---|---|---|
+| 1 | 243 | —（循序 pretokenize） | —（循序 pretokenize） | 2,051 | 2,017 | 6.23 | 27.68 |
+| 2 | 359 | 299 | 51.71 | 2,163 | 2,127 | 7.34 | 29.09 |
+| 4 | 392 | 313 | 64.14 | 2,123 | 2,083 | 10.54 | 29.20 |
+| 8 | 492 | 379 | 85.73 | 2,352 | 2,299 | 19.32 | 34.14 |
+| 16 | 849 | 613 | 174 | 3,194 | 3,090 | 40.87 | 63.98 |
+
+- 完整表格見附錄 K。
+- **證據等級**：已查證（數字、分段時間）／推斷（記憶體頻寬、turbo 頻率）
 
 ## 附錄
 
@@ -786,3 +822,58 @@ git status --porcelain:
 ```
 
 每個設定的完整輸出在 `results/blockbpe_20261202_0804/raw/`，執行紀錄在 `results/blockbpe_20261202_0804/run.log`。
+
+### K. Weak scaling（results/weak_20261203_0947）
+
+`inputs.csv`：
+
+| threads | target_bytes | bytes | words | tokens | seq_total_ms |
+|---|---|---|---|---|---|
+| 1 | 33554432 | 33554930 | 6471899 | 7347693 | 2415.88 |
+| 2 | 67108864 | 67108996 | 12943817 | 14691462 | 4850.45 |
+| 4 | 134217728 | 134218797 | 25897234 | 29350572 | 9573.51 |
+| 8 | 268435456 | 268435924 | 51807422 | 58724351 | 19330.12 |
+| 16 | 536870912 | 536871420 | 103599796 | 117388147 | 39052.99 |
+
+`weak.csv`：
+
+| set | threads | schedule | chunk | bytes | words | tokens | runs | pretok_ms | encode_ms | total_ms | total_min_ms | total_spikes |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| best | 1 | static | 0 | 33554930 | 6471899 | 7347693 | 5 | 242.690 | 2050.870 | 2291.200 | 2271.790 | 0 |
+| dyn16k | 1 | dynamic | 16384 | 33554930 | 6471899 | 7347693 | 5 | 244.960 | 2054.250 | 2299.210 | 2269.690 | 0 |
+| best | 2 | guided | 1024 | 67108996 | 12943817 | 14691462 | 5 | 359.210 | 2163.400 | 2532.280 | 2496.220 | 0 |
+| dyn16k | 2 | dynamic | 16384 | 67108996 | 12943817 | 14691462 | 5 | 351.650 | 2173.460 | 2529.750 | 2513.950 | 0 |
+| best | 4 | dynamic | 16384 | 134218797 | 25897234 | 29350572 | 5 | 391.930 | 2122.610 | 2525.480 | 2487.650 | 0 |
+| dyn16k | 4 | dynamic | 16384 | 134218797 | 25897234 | 29350572 | 5 | 388.180 | 2117.770 | 2513.370 | 2502.510 | 0 |
+| best | 8 | guided | 1024 | 268435924 | 51807422 | 58724351 | 5 | 491.550 | 2351.930 | 2846.200 | 2817.320 | 0 |
+| dyn16k | 8 | dynamic | 16384 | 268435924 | 51807422 | 58724351 | 5 | 502.070 | 2340.560 | 2846.360 | 2832.720 | 0 |
+| best | 16 | dynamic | 16384 | 536871420 | 103599796 | 117388147 | 5 | 849.290 | 3193.500 | 4039.420 | 3981.080 | 0 |
+| dyn16k | 16 | dynamic | 16384 | 536871420 | 103599796 | 117388147 | 5 | 854.860 | 3142.300 | 4022.740 | 3956.580 | 0 |
+
+開跑前後的狀況：
+
+```
+before: 2026-12-03 09:47:28
+uptime:  09:47:28 up 2 days, 12:10,  7 users,  load average: 0.52, 0.28, 0.16
+who | wc -l: 0
+gpu: util 0%, compute apps 0, 9 MiB used
+worktree: /mnt/home/2026/shinewu/PP-BPE-project
+git rev-parse HEAD: 95471752c756a1ddac063fec29978118cd8808d5
+git status --porcelain:
+  ?? results/weak_20261203_0947/
+  ?? scripts/run_weak.sh
+  (end of git status)
+after: 2026-12-03 09:53:20
+uptime:  09:53:20 up 2 days, 12:16,  7 users,  load average: 9.88, 4.46, 1.87
+who | wc -l: 0
+gpu: util 0%, compute apps 0, 9 MiB used
+worktree: /mnt/home/2026/shinewu/PP-BPE-project
+git rev-parse HEAD: 95471752c756a1ddac063fec29978118cd8808d5
+git status --porcelain:
+  ?? results/weak_20261203_0947/
+  ?? scripts/run_weak.sh
+  ?? scripts/weak_report.py
+  (end of git status)
+```
+
+每個設定的完整輸出在 `results/weak_20261203_0947/raw/`，執行紀錄在 `results/weak_20261203_0947/run.log`。

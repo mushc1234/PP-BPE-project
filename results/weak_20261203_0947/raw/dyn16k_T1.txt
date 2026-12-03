@@ -1,0 +1,65 @@
+algorithm  : naive (scratch)
+threads    : 1
+schedule   : dynamic (requested dynamic, chunk 16384)
+pretok mode: par
+bytes      : 33554930
+words      : 6471899
+tokens     : 7347693
+pretokenize: 244.96 ms
+encode     : 2054.25 ms
+total      : 2299.21 ms  (3195749 tokens/s)
+stage encode: alloc 0.01 | phase1 2020.07 | scan 6.33 | resize+copy 27.85 ms
+thread 0   :    2020.05 ms       6471899 words
+imbalance  : 1.000 (max/mean thread encode time)
+algorithm  : naive (scratch)
+threads    : 1
+schedule   : dynamic (requested dynamic, chunk 16384)
+pretok mode: par
+bytes      : 33554930
+words      : 6471899
+tokens     : 7347693
+pretokenize: 261.03 ms
+encode     : 2069.33 ms
+total      : 2330.36 ms  (3153029 tokens/s)
+stage encode: alloc 0.01 | phase1 2035.29 | scan 6.13 | resize+copy 27.90 ms
+thread 0   :    2035.27 ms       6471899 words
+imbalance  : 1.000 (max/mean thread encode time)
+algorithm  : naive (scratch)
+threads    : 1
+schedule   : dynamic (requested dynamic, chunk 16384)
+pretok mode: par
+bytes      : 33554930
+words      : 6471899
+tokens     : 7347693
+pretokenize: 248.48 ms
+encode     : 2060.25 ms
+total      : 2308.74 ms  (3182561 tokens/s)
+stage encode: alloc 0.01 | phase1 2025.96 | scan 6.21 | resize+copy 28.07 ms
+thread 0   :    2025.95 ms       6471899 words
+imbalance  : 1.000 (max/mean thread encode time)
+algorithm  : naive (scratch)
+threads    : 1
+schedule   : dynamic (requested dynamic, chunk 16384)
+pretok mode: par
+bytes      : 33554930
+words      : 6471899
+tokens     : 7347693
+pretokenize: 244.28 ms
+encode     : 2050.02 ms
+total      : 2294.31 ms  (3202574 tokens/s)
+stage encode: alloc 0.01 | phase1 2016.08 | scan 6.19 | resize+copy 27.74 ms
+thread 0   :    2016.07 ms       6471899 words
+imbalance  : 1.000 (max/mean thread encode time)
+algorithm  : naive (scratch)
+threads    : 1
+schedule   : dynamic (requested dynamic, chunk 16384)
+pretok mode: par
+bytes      : 33554930
+words      : 6471899
+tokens     : 7347693
+pretokenize: 242.55 ms
+encode     : 2027.14 ms
+total      : 2269.69 ms  (3237310 tokens/s)
+stage encode: alloc 0.01 | phase1 1993.40 | scan 6.08 | resize+copy 27.64 ms
+thread 0   :    1993.39 ms       6471899 words
+imbalance  : 1.000 (max/mean thread encode time)

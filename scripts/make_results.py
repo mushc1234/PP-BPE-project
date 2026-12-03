@@ -17,6 +17,7 @@ import re
 from pathlib import Path
 
 import blockbpe_report  # scripts/blockbpe_report.py (Task 9)
+import weak_report  # scripts/weak_report.py (Task 10)
 import crossover_report  # scripts/crossover_report.py (Task 7 / Task 8)
 
 
@@ -127,6 +128,8 @@ def main():
                     help="Task 8 cold/warm run directory (size_warm.csv + raw/); repeat for run1, run2 (D48)")
     ap.add_argument("--blockbpe", default=None,
                     help="Task 9 run directory of scripts/run_blockbpe.sh (blockbpe.csv + raw/)")
+    ap.add_argument("--weak", default=None,
+                    help="Task 10 run directory of scripts/run_weak.sh (weak.csv + inputs.csv + raw/)")
     args = ap.parse_args()
     d = Path(args.run_dir)
     # Paths shown in the document are relative to the repo that holds the output (docs/..).
@@ -182,6 +185,8 @@ def main():
     cmd_extra = "".join(f" --crossover {rel(x)}" for x in args.crossover) + "".join(f" --warm {rel(x)}" for x in args.warm)
     if args.blockbpe:
         cmd_extra += f" --blockbpe {rel(args.blockbpe)}"
+    if args.weak:
+        cmd_extra += f" --weak {rel(args.weak)}"
     w(f"由 `python3 scripts/make_results.py {shown}{cmd_extra}` 產生，不要手改。{trial}\n")
 
     # ------------------------------------------------------------ 1. comparison table
@@ -429,6 +434,14 @@ def main():
         item("BlockBPE kernel 對照（同一條 pipeline，只換 merge kernel）", "hybrid 較快（短 word 為主時差距最大）",
              b_ab, b_reason, "已查證（數字、輪數）／推斷（block 大小與 words_64 的原因）", b_extra + ["完整表格見附錄 J。"])
 
+    weak_app = ""
+    if args.weak:
+        strong = {int(r["threads"]): r["efficiency"] for r in omp if r.get("threads") and best(omp, threads=r["threads"]) is r}
+        w_dir, w_ab, w_reason, w_extra, weak_app = weak_report.report(
+            args.weak, strong, phys_cores, shown=lambda p: os.path.relpath(Path(p).resolve(), repo_root))
+        item("Weak scaling（每個 thread 固定約 32 MiB）", w_dir, w_ab, w_reason,
+             "已查證（數字、分段時間）／推斷（記憶體頻寬、turbo 頻率）", w_extra + ["完整表格見附錄 K。"])
+
     for i, (title, direction, ab, reason, level, extra) in enumerate(items, 1):
         w(f"### 2.{i} {title}\n")
         w(f"- **方向**：{direction}")
@@ -467,6 +480,8 @@ def main():
         w(x_app)
     if bbpe_app:
         w(bbpe_app)
+    if weak_app:
+        w(weak_app)
 
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text("\n".join(L))
