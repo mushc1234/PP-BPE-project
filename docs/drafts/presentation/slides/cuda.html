@@ -1,0 +1,14 @@
+<section id="cuda">
+<p class="eyebrow">平行化方式 · GPU（CUDA）</p>
+<h2>依 word 長度決定用一個 thread 還是一個 block</h2>
+<div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:32px;">
+<div class="card blue"><h3>k_short：一個 thread 一個 word</h3><p>≤ 64 bytes，幾乎所有 word。比一個 block 一個 word 快 18.7 倍。</p></div>
+<div class="card blue"><h3>k_long：一個 block 一個長 word</h3><p>block 找最小 rank，再用 prefix scan 一次 merge 該 pair 的所有出現位置。</p></div>
+<div class="card blue"><h3>輪數少很多</h3><p>4096 bytes 的 word：47,897 輪，對 BlockBPE 每輪只 merge 一個的 180,890 輪。</p></div>
+<div class="card ink"><h3>只傳文字與 offset</h3><p>word 長度由相鄰的 uint32 offset 相減得到，比傳 16 bytes 的 span 少傳約 1.25 GB。</p></div>
+<div class="card ink"><h3>Hash table 查 merge</h3><p>open addressing，load factor 0.381，平均探測 1.3 次。</p></div>
+<div class="card ink"><h3>輸出在 GPU 上合併</h3><p>先寫暫存區與 token 數，GPU 上 scan 與 compact，最後一次 D2H。</p></div>
+</div>
+<p class="note" style="margin-top:32px;">pretokenize 留在 CPU（OpenMP），沿用已與 tiktoken 驗證一致的 regex。代價：它成為 CUDA 版的主要時間。</p>
+<aside>短 word 用 thread、長 word 用 block。k_long 每輪 merge 所有出現位置，這是和 BlockBPE 最大的差別。</aside>
+</section>

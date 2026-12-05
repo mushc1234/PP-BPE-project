@@ -1,0 +1,24 @@
+<rect x="525.0" y="20" width="435.0" height="540" fill="#ECEAE3"/>
+<text x="742.5" y="56" text-anchor="middle" font-size="24" fill="#4A5568">hyper-threading</text>
+<line x1="90" x2="960" y1="560.0" y2="560.0" stroke="#D9D6CC"/><text x="76" y="568.0" text-anchor="end" font-size="24" fill="#4A5568">0×</text>
+<text x="90.0" y="600" text-anchor="middle" font-size="24" fill="#4A5568">0</text>
+<line x1="90" x2="960" y1="425.0" y2="425.0" stroke="#D9D6CC"/><text x="76" y="433.0" text-anchor="end" font-size="24" fill="#4A5568">4×</text>
+<text x="307.5" y="600" text-anchor="middle" font-size="24" fill="#4A5568">4</text>
+<line x1="90" x2="960" y1="290.0" y2="290.0" stroke="#D9D6CC"/><text x="76" y="298.0" text-anchor="end" font-size="24" fill="#4A5568">8×</text>
+<text x="525.0" y="600" text-anchor="middle" font-size="24" fill="#4A5568">8</text>
+<line x1="90" x2="960" y1="155.0" y2="155.0" stroke="#D9D6CC"/><text x="76" y="163.0" text-anchor="end" font-size="24" fill="#4A5568">12×</text>
+<text x="742.5" y="600" text-anchor="middle" font-size="24" fill="#4A5568">12</text>
+<line x1="90" x2="960" y1="20.0" y2="20.0" stroke="#D9D6CC"/><text x="76" y="28.0" text-anchor="end" font-size="24" fill="#4A5568">16×</text>
+<text x="960.0" y="600" text-anchor="middle" font-size="24" fill="#4A5568">16</text>
+<line x1="90.0" y1="560.0" x2="525.0" y2="290.0" stroke="#14213D" stroke-width="2" stroke-dasharray="8 6"/><text x="372.8" y="317.0" font-size="24" fill="#14213D">理想線性</text>
+<path d="M144.4 525.2 L198.8 496.5 L307.5 433.2 L416.2 384.0 L525.0 334.8 L742.5 292.1 L960.0 243.8" fill="none" stroke="#E0702E" stroke-width="4"/>
+<circle cx="144.4" cy="525.2" r="7" fill="#E0702E"/>
+<circle cx="198.8" cy="496.5" r="7" fill="#E0702E"/>
+<circle cx="307.5" cy="433.2" r="7" fill="#E0702E"/>
+<circle cx="416.2" cy="384.0" r="7" fill="#E0702E"/>
+<circle cx="525.0" cy="334.8" r="7" fill="#E0702E"/>
+<text x="525.0" y="314.8" text-anchor="middle" font-size="26" font-weight="700" fill="#14213D">6.67×</text>
+<circle cx="742.5" cy="292.1" r="7" fill="#E0702E"/>
+<circle cx="960.0" cy="243.8" r="7" fill="#E0702E"/>
+<text x="960.0" y="223.8" text-anchor="middle" font-size="26" font-weight="700" fill="#14213D">9.37×</text>
+<text x="525.0" y="640" text-anchor="middle" font-size="24" fill="#4A5568">執行緒數</text>

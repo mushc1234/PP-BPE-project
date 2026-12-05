@@ -1,0 +1,16 @@
+<section id="conclusion" class="dark">
+<p class="eyebrow">結論</p>
+<h2>輸入夠長時值得平行化，下一個瓶頸是 CPU 上的 regex</h2>
+<div class="cards">
+<div class="card" style="background:#1E2D4F; border-color:#33456B;"><h3 style="color:#F6F5F1;">有門檻</h3><p>冷啟動約 4 千至 1 萬 token、暖機後不到 2 千 token 就比循序版快；整份語料 CUDA 30 倍、OpenMP 9.4 倍。</p></div>
+<div class="card" style="background:#1E2D4F; border-color:#33456B;"><h3 style="color:#F6F5F1;">損失來自變慢，不是閒置</h3><p>執行緒 98% 忙碌；效率 0.83 來自時脈下降與共用快取競爭。排程只在偏斜資料時重要。</p></div>
+<div class="card" style="background:#1E2D4F; border-color:#33456B;"><h3 style="color:#F6F5F1;">瓶頸移到 pretokenize</h3><p>CUDA 版 58% 的時間在 CPU 的 regex，GPU kernel 只占 11%；Amdahl 上限約 44 倍。</p></div>
+</div>
+<h3 style="color:#F6F5F1; margin-top:48px;">未來工作</h3>
+<ul>
+<li>把 regex pretokenize 平行化或移到 GPU，並移除單執行緒的串接</li>
+<li>讓 pretokenize 與 GPU 傳輸、kernel 分段重疊；GPU buffer 常駐於請求之間</li>
+<li>在推論引擎中實測 TTFT，特別是有 prefix cache 的情況</li>
+</ul>
+<aside>一般長度的請求省下的是數毫秒到數十毫秒；有 prefix cache 時 tokenization 占 TTFT 的比例會變大，這是下一步要量的。</aside>
+</section>

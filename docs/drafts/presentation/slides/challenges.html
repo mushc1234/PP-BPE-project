@@ -1,0 +1,13 @@
+<section id="challenges" class="alt">
+<p class="eyebrow">遇到的挑戰</p>
+<h2>藏在平行程式裡的序列段與競爭</h2>
+<table>
+<tr><th style="width:24%;">問題</th><th style="width:38%;">原因</th><th>處理與效果</th></tr>
+<tr><td>大陣列單執行緒補零</td><td>std::vector 由一個執行緒把 1.66 GB 補零</td><td>改在平行迴圈 first-touch：total −10.2%</td></tr>
+<tr><td>每個 word 配置記憶體</td><td>多執行緒 malloc 的鎖與快取汙染</td><td>每執行緒重用 scratch buffer：encode −11.1%</td></tr>
+<tr><td>False sharing</td><td>各執行緒 buffer 的表頭擠在同幾條 cache line</td><td>對齊到 64 bytes：encode 約 −7%（旁支實驗）</td></tr>
+<tr><td>平行 regex 要與循序一致</td><td>切點若落在一個比對中間，word 邊界就會改變</td><td>只在安全切點切塊，並逐 span 測試</td></tr>
+<tr><td>GPU warp divergence</td><td>warp 內 word 長短不一，lane 使用率 0.39</td><td>依長度排序後升到 0.99，但排序與多傳一次讓 encode 從 406 變 512 ms</td></tr>
+</table>
+<aside>最後一列是重要的教訓：局部最佳化（kernel 變快 42.6%）不等於整體最佳化，因為排序和額外傳輸的成本更高。另外量到主執行緒釋放 1.66 GB 造成 63 ms 序列空檔，尚未修正。</aside>
+</section>

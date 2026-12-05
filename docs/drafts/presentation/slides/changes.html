@@ -1,0 +1,13 @@
+<section id="changes" class="alt">
+<p class="eyebrow">提案後的改變</p>
+<h2>量測修正了提案中的幾個假設</h2>
+<table>
+<tr><th style="width:30%;">提案</th><th style="width:36%;">現在</th><th>原因</th></tr>
+<tr><td>依空白切 word</td><td>GPT-2 regex pretokenize</td><td>才能與 tiktoken 逐 token 一致</td></tr>
+<tr><td>O(n log n) heap 是優化版</td><td>基準改用 O(n²) naive</td><td>word 很短，heap 反而慢 1.53 倍</td></tr>
+<tr><td>短 word 用 warp、長 word 用 block</td><td>一個 thread 一個 word；block 只給長 word</td><td>一個 word 平均只有約 4 個 pair</td></tr>
+<tr><td>static 排程會負載不平衡</td><td>guided 大 chunk；偏斜資料用 dynamic</td><td>WikiText 的不平衡只有 1%–14%</td></tr>
+<tr><td>只比 CPU 與 GPU</td><td>加入 BlockBPE 移植、tiktoken 與 HF 比較</td><td>放在既有工作的脈絡中評估</td></tr>
+</table>
+<aside>提案的主要預期「大輸入時 GPU 勝過 CPU」成立；較細的假設被量測修正，這些修正本身就是發現。</aside>
+</section>

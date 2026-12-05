@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>平行化 BPE Tokenization 期末簡報</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+body{margin:0;background:#888;font-family:Inter,"Noto Sans TC",sans-serif;}
+section{width:1920px;height:1080px;box-sizing:border-box;margin:0 auto 24px;position:relative;overflow:hidden;}
+section {
+  padding: 128px;
+  background: #F6F5F1;
+  color: #14213D;
+  font-family: 'Inter', 'Noto Sans TC', Arial, sans-serif;
+  display: flex;
+  flex-direction: column;
+}
+section.dark { background: #14213D; color: #F6F5F1; }
+section.alt { background: #ECEAE3; }
+
+.eyebrow { font-size: 24px; font-weight: 700; letter-spacing: 2px; color: #B9541A; margin: 0 0 16px 0; }
+.dark .eyebrow { color: #F2A36B; }
+h1 { font-size: 88px; line-height: 1.15; font-weight: 700; margin: 0; }
+h2 { font-size: 56px; line-height: 1.2; font-weight: 700; margin: 0 0 40px 0; }
+h3 { font-size: 32px; line-height: 1.3; font-weight: 700; margin: 0 0 12px 0; color: #14213D; }
+p, li { font-size: 28px; line-height: 1.5; color: #4A5568; margin: 0; }
+.dark p, .dark li { color: #C9D3E6; }
+.lead { font-size: 36px; line-height: 1.4; color: #14213D; font-weight: 500; }
+.dark .lead { color: #F6F5F1; }
+ul { margin: 0; padding-left: 36px; }
+li { margin-bottom: 12px; }
+b { color: #14213D; font-weight: 700; }
+.dark b { color: #F6F5F1; }
+
+.cols { display: flex; gap: 48px; flex: 1; }
+.col { flex: 1; display: flex; flex-direction: column; }
+.cards { display: flex; gap: 32px; }
+.card { flex: 1; background: #FBFBF8; border: 2px solid #D9D6CC; border-radius: 16px; padding: 32px; }
+.alt .card { background: #F6F5F1; }
+.card.blue { border-top: 8px solid #2F6FDE; }
+.card.orange { border-top: 8px solid #E0702E; }
+.card.ink { border-top: 8px solid #14213D; }
+.card p { font-size: 26px; }
+
+.num { font-size: 72px; font-weight: 700; line-height: 1.1; color: #14213D; margin: 0 0 8px 0; }
+.num.blue { color: #2557B8; }
+.num.orange { color: #B9541A; }
+.note { font-size: 24px; color: #4A5568; }
+
+table { border-collapse: collapse; width: 100%; }
+th { font-size: 24px; text-align: left; color: #F6F5F1; background: #14213D; padding: 14px 20px; font-weight: 700; }
+td { font-size: 26px; color: #14213D; padding: 14px 20px; border-bottom: 2px solid #D9D6CC; vertical-align: top; }
+td.r, th.r { text-align: right; }
+tr.hl td { background: #FDEBDD; font-weight: 700; }
+
+.source { position: absolute; left: 128px; bottom: 64px; width: 1664px; font-size: 24px; color: #6B7280; }
+section.withsource { padding: 128px 128px 160px 128px; }
+
+.pipe { display: flex; align-items: stretch; gap: 0; }
+.stage { flex: 1; background: #FBFBF8; border: 2px solid #D9D6CC; border-radius: 16px; padding: 28px; }
+.stage.cpu { border-top: 8px solid #E0702E; }
+.stage.gpu { border-top: 8px solid #2F6FDE; }
+.stage.io { border-top: 8px solid #14213D; }
+.arrow { width: 64px; display: flex; align-items: center; justify-content: center; font-size: 40px; color: #14213D; }
+.tag { font-size: 24px; font-weight: 700; color: #4A5568; margin: 0 0 8px 0; }
+.mono { font-family: 'JetBrains Mono', 'Courier New', monospace; }
+
+.takeaway { background: #14213D; border-radius: 16px; padding: 28px 36px; margin-top: 32px; }
+.takeaway p { color: #F6F5F1; font-size: 30px; }
+
+.compact th { font-size: 24px; padding: 12px 18px; }
+.compact td { font-size: 24px; padding: 10px 18px; line-height: 1.45; }
+
+</style></head><body>
+<section id="cover" class="dark" style="justify-content:center;">
+<p class="eyebrow">平行程式設計 · 期末專題</p>
+<h1>平行化 BPE Tokenization：<br>單一請求何時值得平行化？</h1>
+<p class="lead" style="margin-top:40px;">以 OpenMP 與 CUDA 實作 GPT-2 tokenizer，輸出與 tiktoken 逐 token 一致</p>
+<p style="margin-top:64px;">[組員姓名、學號]</p>
+
+</section>
+
+<section id="motivation">
+<p class="eyebrow">引言與動機</p>
+<h2>模型開始生成之前，整段輸入都要先變成 token</h2>
+<div class="cards" style="margin-top:16px;">
+<div class="card orange"><h3>在關鍵路徑上</h3><p>Tokenization 位在使用者等待的時間（TTFT）裡：第一個 token 產生之前，整段 prompt 必須先轉成 token。</p></div>
+<div class="card ink"><h3>長輸入很常見</h3><p>RAG、程式碼助理與 agent 對話常有 1 萬到數十萬 token；模型的 context 已到 128K–1M。</p></div>
+<div class="card blue"><h3>只用一個執行緒</h3><p>tiktoken、Hugging Face tokenizers 對單一字串只用一個執行緒；平行只發生在批次中的多個字串之間。</p></div>
+</div>
+<div class="takeaway"><p>有 prefix cache 時 prefill 變短，tokenization 可占 TTFT 的 10%–64%（TokTier, 2026）。</p></div>
+
+</section>
+
+<section id="problem">
+<p class="eyebrow">問題定義</p>
+<h2>在單一請求內部平行化 GPT-2 BPE，且輸出完全不變</h2>
+<p class="lead">給定一段文字，以 CPU（OpenMP）或 GPU（CUDA）平行化 tokenization，輸出必須與 tiktoken 逐 token 一致。我們要回答三個問題：</p>
+<div class="cards" style="margin-top:40px;">
+<div class="card"><p class="num orange">何時</p><p>輸入多長之後，平行版才比循序版快？冷啟動與暖機各是多少？</p></div>
+<div class="card"><p class="num orange">多快</p><p>大輸入能快多少？OpenMP 的擴展性與效率如何？</p></div>
+<div class="card"><p class="num orange">瓶頸</p><p>加速之後，時間花在哪裡？下一步該平行化什麼？</p></div>
+</div>
+<p class="note" style="margin-top:32px;">計時範圍：pretokenize + encode，CUDA 另含 H2D、kernel 與 D2H；不含讀檔與載入 vocab。</p>
+
+</section>
+
+<section id="changes" class="alt">
+<p class="eyebrow">提案後的改變</p>
+<h2>量測修正了提案中的幾個假設</h2>
+<table>
+<tr><th style="width:30%;">提案</th><th style="width:36%;">現在</th><th>原因</th></tr>
+<tr><td>依空白切 word</td><td>GPT-2 regex pretokenize</td><td>才能與 tiktoken 逐 token 一致</td></tr>
+<tr><td>O(n log n) heap 是優化版</td><td>基準改用 O(n²) naive</td><td>word 很短，heap 反而慢 1.53 倍</td></tr>
+<tr><td>短 word 用 warp、長 word 用 block</td><td>一個 thread 一個 word；block 只給長 word</td><td>一個 word 平均只有約 4 個 pair</td></tr>
+<tr><td>static 排程會負載不平衡</td><td>guided 大 chunk；偏斜資料用 dynamic</td><td>WikiText 的不平衡只有 1%–14%</td></tr>
+<tr><td>只比 CPU 與 GPU</td><td>加入 BlockBPE 移植、tiktoken 與 HF 比較</td><td>放在既有工作的脈絡中評估</td></tr>
+</table>
+
+</section>
+
+<section id="solution">
+<p class="eyebrow">提出的方法</p>
+<h2>把 tokenization 拆成兩層：先切 word，再平行 encode</h2>
+<div class="pipe">
+<div class="stage io"><p class="tag">輸入</p><h3>UTF-8 文字</h3><p>一個請求的整段 prompt</p></div>
+<div class="arrow">→</div>
+<div class="stage cpu"><p class="tag">CPU · OpenMP</p><h3>Pretokenize</h3><p>GPT-2 regex 把文字切成互相獨立的 word</p></div>
+<div class="arrow">→</div>
+<div class="stage gpu"><p class="tag">CPU 或 GPU</p><h3>Encode</h3><p>每個 word 內反覆 merge rank 最低的 pair</p></div>
+<div class="arrow">→</div>
+<div class="stage io"><p class="tag">輸出</p><h3>Token id</h3><p>與 tiktoken 逐 token 相同</p></div>
+</div>
+<div class="cards" style="margin-top:48px;">
+<div class="card"><h3>平行的單位是 word</h3><p>word 之間完全獨立；同一個 word 內每一輪 merge 都依賴上一輪，而且平均只有約 4 個 pair，不值得在 word 內平行。</p></div>
+<div class="card"><h3>正確性先於速度</h3><p>每個設定計時前先和循序版逐 byte 比對；循序版在 WikiText-103 test（28 萬 token）上與 tiktoken 完全一致。</p></div>
+</div>
+
+</section>
+
+<section id="omp">
+<p class="eyebrow">平行化方式 · CPU（OpenMP）</p>
+<h2>每一步都避開共享寫入與序列段</h2>
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:32px;">
+<div class="card orange"><h3>1. 平行 pretokenize</h3><p>在 regex 比對不會跨越的安全切點切塊，各塊平行跑 regex 再串接；結果與循序版逐 span 相同。</p></div>
+<div class="card orange"><h3>2. 一個 word 一個工作單位</h3><p>guided、chunk 1024。chunk 1 時每個 word 都要搶一次共用計數器，反而慢 1.86 倍。</p></div>
+<div class="card orange"><h3>3. 無鎖輸出</h3><p>每個執行緒寫自己的 buffer，再用 prefix sum 算出各自的位置並平行複製；輸出順序與排程無關。</p></div>
+<div class="card orange"><h3>4. 記憶體也要平行</h3><p>每個執行緒重用 scratch buffer（encode −11.1%）；大陣列改在平行迴圈中 first-touch（total −10.2%）。</p></div>
+</div>
+
+</section>
+
+<section id="cuda">
+<p class="eyebrow">平行化方式 · GPU（CUDA）</p>
+<h2>依 word 長度決定用一個 thread 還是一個 block</h2>
+<div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:32px;">
+<div class="card blue"><h3>k_short：一個 thread 一個 word</h3><p>≤ 64 bytes，幾乎所有 word。比一個 block 一個 word 快 18.7 倍。</p></div>
+<div class="card blue"><h3>k_long：一個 block 一個長 word</h3><p>block 找最小 rank，再用 prefix scan 一次 merge 該 pair 的所有出現位置。</p></div>
+<div class="card blue"><h3>輪數少很多</h3><p>4096 bytes 的 word：47,897 輪，對 BlockBPE 每輪只 merge 一個的 180,890 輪。</p></div>
+<div class="card ink"><h3>只傳文字與 offset</h3><p>word 長度由相鄰的 uint32 offset 相減得到，比傳 16 bytes 的 span 少傳約 1.25 GB。</p></div>
+<div class="card ink"><h3>Hash table 查 merge</h3><p>open addressing，load factor 0.381，平均探測 1.3 次。</p></div>
+<div class="card ink"><h3>輸出在 GPU 上合併</h3><p>先寫暫存區與 token 數，GPU 上 scan 與 compact，最後一次 D2H。</p></div>
+</div>
+<p class="note" style="margin-top:32px;">pretokenize 留在 CPU（OpenMP），沿用已與 tiktoken 驗證一致的 regex。代價：它成為 CUDA 版的主要時間。</p>
+
+</section>
+
+<section id="challenges" class="alt">
+<p class="eyebrow">遇到的挑戰</p>
+<h2>藏在平行程式裡的序列段與競爭</h2>
+<table>
+<tr><th style="width:24%;">問題</th><th style="width:38%;">原因</th><th>處理與效果</th></tr>
+<tr><td>大陣列單執行緒補零</td><td>std::vector 由一個執行緒把 1.66 GB 補零</td><td>改在平行迴圈 first-touch：total −10.2%</td></tr>
+<tr><td>每個 word 配置記憶體</td><td>多執行緒 malloc 的鎖與快取汙染</td><td>每執行緒重用 scratch buffer：encode −11.1%</td></tr>
+<tr><td>False sharing</td><td>各執行緒 buffer 的表頭擠在同幾條 cache line</td><td>對齊到 64 bytes：encode 約 −7%（旁支實驗）</td></tr>
+<tr><td>平行 regex 要與循序一致</td><td>切點若落在一個比對中間，word 邊界就會改變</td><td>只在安全切點切塊，並逐 span 測試</td></tr>
+<tr><td>GPU warp divergence</td><td>warp 內 word 長短不一，lane 使用率 0.39</td><td>依長度排序後升到 0.99，但排序與多傳一次讓 encode 從 406 變 512 ms</td></tr>
+</table>
+
+</section>
+
+<section id="platform">
+<p class="eyebrow">評估 · 測試平台</p>
+<h2>所有加速比都在同一台工作站上量測</h2>
+<div class="cards">
+<div class="card ink"><h3>主要平台：工作站</h3><p>Intel Xeon W-2245，8 核 16 執行緒</p><p>NVIDIA RTX 2080 Ti（11 GB）</p><p style="margin-top:16px;"><b>用途：</b>所有平行版結果與其基準（循序版）</p></div>
+<div class="card ink"><h3>課程叢集</h3><p>Intel Core i5-10500，每個 job 6 個 CPU</p><p>GTX 1060 6 GB／RTX 5050 8 GB</p><p style="margin-top:16px;"><b>用途：</b>tiktoken 與 HF 單執行緒參考、perf 硬體計數器</p></div>
+<div class="card ink"><h3>資料與量測</h3><p>WikiText-103 train：539 MB，1.18 億 token；前綴 757 B 到 100 MB</p><p style="margin-top:16px;">冷啟動與暖機分開量；小輸入 20 次、train 5 次取中位數，整組重跑兩次</p></div>
+</div>
+
+</section>
+
+<section id="speedup" class="withsource">
+<p class="eyebrow">評估 · 加速比</p>
+<h2>整份 WikiText-103：CUDA 快 30 倍，OpenMP 16 執行緒快 9.4 倍</h2>
+<svg aria-label="WikiText-103 train 上各版本相對循序版的加速比：OpenMP 8 執行緒 6.67 倍、16 執行緒 9.37 倍、CUDA end-to-end 25.3 倍、CUDA total 30.2 倍" width="1664" height="460" viewBox="0 0 1664 460">
+<text x="360" y="52" text-anchor="end" font-size="28" fill="#14213D">循序 naive</text>
+<rect x="380" y="16" width="36" height="56" fill="#9CA3AF"/>
+<text x="432" y="54" font-size="28" fill="#4A5568">1×（38,755 ms）</text>
+<text x="360" y="142" text-anchor="end" font-size="28" fill="#14213D">OpenMP 8 執行緒</text>
+<rect x="380" y="106" width="243" height="56" fill="#E0702E"/>
+<text x="639" y="144" font-size="28" font-weight="700" fill="#14213D">6.67×</text><text x="730" y="144" font-size="28" fill="#4A5568">5,809 ms</text>
+<text x="360" y="232" text-anchor="end" font-size="28" fill="#14213D">OpenMP 16 執行緒</text>
+<rect x="380" y="196" width="341" height="56" fill="#E0702E"/>
+<text x="737" y="234" font-size="28" font-weight="700" fill="#14213D">9.37×</text><text x="828" y="234" font-size="28" fill="#4A5568">4,137 ms</text>
+<text x="360" y="322" text-anchor="end" font-size="28" fill="#14213D">CUDA end-to-end</text>
+<rect x="380" y="286" width="922" height="56" fill="#2F6FDE" fill-opacity="0.6"/>
+<text x="1318" y="324" font-size="28" font-weight="700" fill="#14213D">25.3×</text><text x="1418" y="324" font-size="28" fill="#4A5568">1,529 ms</text>
+<text x="360" y="412" text-anchor="end" font-size="28" fill="#14213D">CUDA total</text>
+<rect x="380" y="376" width="1100" height="56" fill="#2F6FDE"/>
+<text x="1496" y="414" font-size="28" font-weight="700" fill="#14213D">30.2×</text>
+<text x="1496" y="446" font-size="24" fill="#4A5568">1,283 ms</text>
+</svg>
+<p class="lead" style="margin-top:24px;">省下 33–37 秒；end-to-end 另含 pinned memory 的配置與 pin（約 244 ms）。</p>
+<p class="source">工作站 ws-2080ti-01；train 539 MB；5 次中位數；基準為同機器的循序 naive 版</p>
+
+</section>
+
+<section id="crossover" class="withsource">
+<p class="eyebrow">評估 · 何時值得平行化</p>
+<h2>冷啟動要 4 千至 1 萬 token 才值得；暖機後不到 2 千</h2>
+<svg aria-label="相對同機器循序版的加速比對輸入大小：冷啟動時 OpenMP 在約 19–29 KB、CUDA 在約 40–50 KB 超過 1 倍；暖機後 OpenMP 在 757 bytes 已打平。1 MB 時 CUDA 暖機 16.6 倍、冷啟動 10.4 倍，OpenMP 暖機 6.7 倍、冷啟動 3.8 倍" width="1664" height="550" viewBox="0 0 1664 550">
+<line x1="110" x2="1290" y1="500.0" y2="500.0" stroke="#D9D6CC"/><text x="96" y="508.0" text-anchor="end" font-size="24" fill="#4A5568">0.02×</text>
+<line x1="110" x2="1290" y1="388.2" y2="388.2" stroke="#D9D6CC"/><text x="96" y="396.2" text-anchor="end" font-size="24" fill="#4A5568">0.1×</text>
+<line x1="110" x2="1290" y1="228.2" y2="228.2" stroke="#D9D6CC"/><text x="96" y="236.2" text-anchor="end" font-size="24" fill="#4A5568">1×</text>
+<line x1="110" x2="1290" y1="68.2" y2="68.2" stroke="#D9D6CC"/><text x="96" y="76.2" text-anchor="end" font-size="24" fill="#4A5568">10×</text>
+<text x="188.5" y="540" text-anchor="middle" font-size="24" fill="#4A5568">1 KB</text>
+<text x="542.2" y="540" text-anchor="middle" font-size="24" fill="#4A5568">10 KB</text>
+<text x="896.0" y="540" text-anchor="middle" font-size="24" fill="#4A5568">100 KB</text>
+<text x="1249.7" y="540" text-anchor="middle" font-size="24" fill="#4A5568">1 MB</text>
+<line x1="110" x2="1290" y1="228.2" y2="228.2" stroke="#14213D" stroke-width="2" stroke-dasharray="8 6"/><text x="120" y="216.2" font-size="24" fill="#14213D">與循序版同速 1×</text>
+<path d="M145.7 325.9 L519.7 188.0 L601.6 156.8 L642.0 141.4 L707.5 112.1 L754.1 99.3 L789.2 85.9 L840.0 74.1 L895.6 58.1 L1249.7 33.0" fill="none" stroke="#2F6FDE" stroke-width="4" stroke-dasharray="10 7"/>
+<circle cx="145.7" cy="325.9" r="6" fill="#2F6FDE"/>
+<circle cx="519.7" cy="188.0" r="6" fill="#2F6FDE"/>
+<circle cx="601.6" cy="156.8" r="6" fill="#2F6FDE"/>
+<circle cx="642.0" cy="141.4" r="6" fill="#2F6FDE"/>
+<circle cx="707.5" cy="112.1" r="6" fill="#2F6FDE"/>
+<circle cx="754.1" cy="99.3" r="6" fill="#2F6FDE"/>
+<circle cx="789.2" cy="85.9" r="6" fill="#2F6FDE"/>
+<circle cx="840.0" cy="74.1" r="6" fill="#2F6FDE"/>
+<circle cx="895.6" cy="58.1" r="6" fill="#2F6FDE"/>
+<circle cx="1249.7" cy="33.0" r="6" fill="#2F6FDE"/>
+<text x="1267.7" y="41.0" font-size="26" fill="#14213D">CUDA 暖機 16.6×</text>
+<path d="M145.7 464.4 L519.7 320.5 L601.6 288.0 L642.0 273.3 L707.5 243.0 L754.1 244.3 L789.2 216.9 L840.0 207.7 L895.6 169.1 L1249.7 65.2" fill="none" stroke="#2F6FDE" stroke-width="4"/>
+<circle cx="145.7" cy="464.4" r="6" fill="#2F6FDE"/>
+<circle cx="519.7" cy="320.5" r="6" fill="#2F6FDE"/>
+<circle cx="601.6" cy="288.0" r="6" fill="#2F6FDE"/>
+<circle cx="642.0" cy="273.3" r="6" fill="#2F6FDE"/>
+<circle cx="707.5" cy="243.0" r="6" fill="#2F6FDE"/>
+<circle cx="754.1" cy="244.3" r="6" fill="#2F6FDE"/>
+<circle cx="789.2" cy="216.9" r="6" fill="#2F6FDE"/>
+<circle cx="840.0" cy="207.7" r="6" fill="#2F6FDE"/>
+<circle cx="895.6" cy="169.1" r="6" fill="#2F6FDE"/>
+<circle cx="1249.7" cy="65.2" r="6" fill="#2F6FDE"/>
+<text x="1267.7" y="73.2" font-size="26" fill="#14213D">CUDA 冷啟動 10.4×</text>
+<path d="M145.7 228.2 L519.7 162.0 L601.6 154.8 L642.0 149.8 L707.5 145.7 L754.1 142.5 L789.2 140.4 L840.0 141.7 L895.6 142.9 L1249.7 95.5" fill="none" stroke="#E0702E" stroke-width="4" stroke-dasharray="10 7"/>
+<circle cx="145.7" cy="228.2" r="6" fill="#E0702E"/>
+<circle cx="519.7" cy="162.0" r="6" fill="#E0702E"/>
+<circle cx="601.6" cy="154.8" r="6" fill="#E0702E"/>
+<circle cx="642.0" cy="149.8" r="6" fill="#E0702E"/>
+<circle cx="707.5" cy="145.7" r="6" fill="#E0702E"/>
+<circle cx="754.1" cy="142.5" r="6" fill="#E0702E"/>
+<circle cx="789.2" cy="140.4" r="6" fill="#E0702E"/>
+<circle cx="840.0" cy="141.7" r="6" fill="#E0702E"/>
+<circle cx="895.6" cy="142.9" r="6" fill="#E0702E"/>
+<circle cx="1249.7" cy="95.5" r="6" fill="#E0702E"/>
+<text x="1267.7" y="103.5" font-size="26" fill="#14213D">OpenMP 16 暖機 6.7×</text>
+<path d="M145.7 414.1 L519.7 274.3 L601.6 249.4 L642.0 232.4 L707.5 217.9 L754.1 205.1 L789.2 197.2 L840.0 185.6 L895.6 175.1 L1249.7 134.8" fill="none" stroke="#E0702E" stroke-width="4"/>
+<circle cx="145.7" cy="414.1" r="6" fill="#E0702E"/>
+<circle cx="519.7" cy="274.3" r="6" fill="#E0702E"/>
+<circle cx="601.6" cy="249.4" r="6" fill="#E0702E"/>
+<circle cx="642.0" cy="232.4" r="6" fill="#E0702E"/>
+<circle cx="707.5" cy="217.9" r="6" fill="#E0702E"/>
+<circle cx="754.1" cy="205.1" r="6" fill="#E0702E"/>
+<circle cx="789.2" cy="197.2" r="6" fill="#E0702E"/>
+<circle cx="840.0" cy="185.6" r="6" fill="#E0702E"/>
+<circle cx="895.6" cy="175.1" r="6" fill="#E0702E"/>
+<circle cx="1249.7" cy="134.8" r="6" fill="#E0702E"/>
+<text x="1267.7" y="142.8" font-size="26" fill="#14213D">OpenMP 16 冷啟動 3.8×</text>
+</svg>
+<p class="source">工作站 ws-2080ti-01；WikiText-103 train 前綴（1 KB 約 220 token）；冷對冷、暖對暖；CUDA 為 end-to-end；實線為冷啟動、虛線為暖機</p>
+
+</section>
+
+<section id="scaling">
+<p class="eyebrow">評估 · 擴展性與效率</p>
+<h2>8 個實體核心達 6.67 倍，效率 0.83</h2>
+<div class="cols">
+<div style="width:1000px;">
+<svg aria-label="OpenMP strong scaling：相對循序版的加速比，1 到 16 執行緒分別為 1.03、1.88、3.76、5.21、6.67、7.94、9.37 倍" width="1000" height="650" viewBox="0 0 1000 650">
+<rect x="525.0" y="20" width="435.0" height="540" fill="#ECEAE3"/>
+<text x="742.5" y="56" text-anchor="middle" font-size="24" fill="#4A5568">hyper-threading</text>
+<line x1="90" x2="960" y1="560.0" y2="560.0" stroke="#D9D6CC"/><text x="76" y="568.0" text-anchor="end" font-size="24" fill="#4A5568">0×</text>
+<text x="90.0" y="600" text-anchor="middle" font-size="24" fill="#4A5568">0</text>
+<line x1="90" x2="960" y1="425.0" y2="425.0" stroke="#D9D6CC"/><text x="76" y="433.0" text-anchor="end" font-size="24" fill="#4A5568">4×</text>
+<text x="307.5" y="600" text-anchor="middle" font-size="24" fill="#4A5568">4</text>
+<line x1="90" x2="960" y1="290.0" y2="290.0" stroke="#D9D6CC"/><text x="76" y="298.0" text-anchor="end" font-size="24" fill="#4A5568">8×</text>
+<text x="525.0" y="600" text-anchor="middle" font-size="24" fill="#4A5568">8</text>
+<line x1="90" x2="960" y1="155.0" y2="155.0" stroke="#D9D6CC"/><text x="76" y="163.0" text-anchor="end" font-size="24" fill="#4A5568">12×</text>
+<text x="742.5" y="600" text-anchor="middle" font-size="24" fill="#4A5568">12</text>
+<line x1="90" x2="960" y1="20.0" y2="20.0" stroke="#D9D6CC"/><text x="76" y="28.0" text-anchor="end" font-size="24" fill="#4A5568">16×</text>
+<text x="960.0" y="600" text-anchor="middle" font-size="24" fill="#4A5568">16</text>
+<line x1="90.0" y1="560.0" x2="525.0" y2="290.0" stroke="#14213D" stroke-width="2" stroke-dasharray="8 6"/><text x="372.8" y="317.0" font-size="24" fill="#14213D">理想線性</text>
+<path d="M144.4 525.2 L198.8 496.5 L307.5 433.2 L416.2 384.0 L525.0 334.8 L742.5 292.1 L960.0 243.8" fill="none" stroke="#E0702E" stroke-width="4"/>
+<circle cx="144.4" cy="525.2" r="7" fill="#E0702E"/>
+<circle cx="198.8" cy="496.5" r="7" fill="#E0702E"/>
+<circle cx="307.5" cy="433.2" r="7" fill="#E0702E"/>
+<circle cx="416.2" cy="384.0" r="7" fill="#E0702E"/>
+<circle cx="525.0" cy="334.8" r="7" fill="#E0702E"/>
+<text x="525.0" y="314.8" text-anchor="middle" font-size="26" font-weight="700" fill="#14213D">6.67×</text>
+<circle cx="742.5" cy="292.1" r="7" fill="#E0702E"/>
+<circle cx="960.0" cy="243.8" r="7" fill="#E0702E"/>
+<text x="960.0" y="223.8" text-anchor="middle" font-size="26" font-weight="700" fill="#14213D">9.37×</text>
+<text x="525.0" y="640" text-anchor="middle" font-size="24" fill="#4A5568">執行緒數</text>
+</svg>
+</div>
+<div class="col" style="gap:24px;">
+<div class="card"><p class="num orange">0.83</p><p>8 執行緒的效率；weak scaling 0.81，幾乎相同，所以損失與輸入大小無關</p></div>
+<div class="card"><p class="num orange">2–5%</p><p>Karp–Flatt 序列比例：4–8 執行緒 2.2–3.0%，12–16 執行緒 4.7%，隨執行緒增加而上升</p></div>
+<div class="card"><p class="num orange">0.49</p><p>pretokenize 的 weak 效率；encode 為 0.87</p></div>
+</div>
+</div>
+
+</section>
+
+<section id="why" class="withsource">
+<p class="eyebrow">評估 · 效率損失的來源</p>
+<h2>執行緒沒有閒置，而是每個執行緒都變慢</h2>
+<div class="cols">
+<div style="width:960px;">
+<table>
+<tr><th>執行緒</th><th class="r">total (ms)</th><th class="r">時脈 GHz</th><th class="r">IPC</th><th class="r">每千指令 cache miss</th></tr>
+<tr><td>1</td><td class="r">34,054</td><td class="r">4.44</td><td class="r">0.874</td><td class="r">2.76</td></tr>
+<tr><td>2</td><td class="r">17,476</td><td class="r">4.36</td><td class="r">0.860</td><td class="r">3.68</td></tr>
+<tr><td>4</td><td class="r">9,232</td><td class="r">4.26</td><td class="r">0.840</td><td class="r">3.83</td></tr>
+<tr class="hl"><td>6</td><td class="r">6,809</td><td class="r">4.17</td><td class="r">0.786</td><td class="r">4.26</td></tr>
+</table>
+<p class="note" style="margin-top:20px;">總指令數 132.1 → 133.1 十億（+0.8%）：同步與 spin-wait 的額外工作可以忽略。</p>
+</div>
+<div class="col" style="gap:24px;">
+<div class="card"><p class="num">98%</p><p>8 執行緒時每個執行緒忙碌的時間比例（工作站）</p></div>
+<div class="card"><p class="num">0.845</p><p>每執行緒指令吞吐（IPC × 時脈）的下降比例，幾乎等於效率 0.83：時脈 −6%、IPC −10%</p></div>
+</div>
+</div>
+<p class="source">課程叢集 i5-10500（6 核、無 hyper-threading），perf stat，train，各 3 次中位數</p>
+
+</section>
+
+<section id="balance" class="alt">
+<p class="eyebrow">評估 · 負載平衡</p>
+<h2>排程只在資料偏斜時重要</h2>
+<div class="cards">
+<div class="card"><p class="num">1–14%</p><h3>真實文字幾乎平衡</h3><p>WikiText 最長的 word 只有 34 bytes；預測的不平衡很小，guided 搭配大 chunk 最快。</p></div>
+<div class="card"><p class="num orange">7.3×</p><h3>長 word 集中時差很多</h3><p>5,000 個長 word 集中在檔案前段：static 不平衡 7.37（最忙 ÷ 平均），encode 3,325 ms；dynamic 1.00，454 ms。</p></div>
+<div class="card"><p class="num">1.86×</p><h3>工作太小，排程就是成本</h3><p>dynamic、chunk 1 比 guided／1024 慢：一個 word 只要約 0.3 µs，搶一次共用計數器的成本與工作同一量級。</p></div>
+</div>
+<div class="takeaway"><p>結論：真實文字用大 chunk；只有長度偏斜的輸入才需要 dynamic 小 chunk。</p></div>
+
+</section>
+
+<section id="gpu" class="withsource">
+<p class="eyebrow">評估 · GPU 的瓶頸</p>
+<h2>CUDA 版的時間大多不在 GPU kernel 上</h2>
+<svg aria-label="CUDA 版 end-to-end 約 1,530 ms 的組成：CPU pretokenize 884 ms（58%）、記憶體配置與 pin 244 ms（16%）、資料搬移 242 ms（16%）、GPU kernel 163 ms（11%）" width="1664" height="200" viewBox="0 0 1664 200">
+<text x="0" y="30" font-size="26" font-weight="700" fill="#14213D">CPU pretokenize</text>
+<text x="0" y="64" font-size="24" fill="#4A5568">884 ms · 58%</text>
+<text x="934" y="30" font-size="26" font-weight="700" fill="#14213D">配置與 pin</text>
+<text x="934" y="64" font-size="24" fill="#4A5568">244 ms · 16%</text>
+<text x="1188" y="30" font-size="26" font-weight="700" fill="#14213D">資料搬移</text>
+<text x="1188" y="64" font-size="24" fill="#4A5568">242 ms · 16%</text>
+<text x="1440" y="30" font-size="26" font-weight="700" fill="#14213D">kernel</text>
+<text x="1440" y="64" font-size="24" fill="#4A5568">163 ms · 11%</text>
+<rect x="0" y="84" width="920" height="96" fill="#E0702E"/>
+<rect x="924" y="84" width="252" height="96" fill="#9CA3AF"/>
+<rect x="1180" y="84" width="248" height="96" fill="#14213D"/>
+<rect x="1432" y="84" width="168" height="96" fill="#2F6FDE"/>
+</svg>
+<div class="cards" style="margin-top:40px;">
+<div class="card orange"><h3>Amdahl 上限約 44 倍</h3><p>即使 encode 不花時間，total 也不會低於 pretokenize 的 884 ms；目前已達 30 倍。下一步該平行化或移到 GPU 的是 regex，不是 merge。</p></div>
+<div class="card blue"><h3>BlockBPE kernel 在真實文字上慢 25.5 倍</h3><p>移植進同一條 pipeline、只換 merge kernel：一個 block 處理一個短 word 時大多數 thread 閒置；只有約 64 bytes 的 word 它才較快（0.54×）。</p></div>
+</div>
+<p class="source">工作站 RTX 2080 Ti，train；資料搬移 = pack + H2D + D2H；kernel = k_short + k_long + scan + compact</p>
+
+</section>
+
+<section id="baseline" class="withsource">
+<p class="eyebrow">評估 · 與基準實作比較</p>
+<h2>最快的單執行緒實作是 tiktoken，比我們的循序版快約 1.5 倍</h2>
+<table>
+<tr><th>輸入</th><th class="r">token 數</th><th class="r">循序 naive (ms)</th><th class="r">tiktoken (ms)</th><th class="r">HF tokenizers (ms)</th><th class="r">循序 ÷ tiktoken</th></tr>
+<tr><td>8.6 KB</td><td class="r">1,779</td><td class="r">0.635</td><td class="r">0.401</td><td class="r">2.99</td><td class="r">1.58×</td></tr>
+<tr><td>99.7 KB</td><td class="r">21,605</td><td class="r">6.96</td><td class="r">4.75</td><td class="r">45.0</td><td class="r">1.47×</td></tr>
+<tr><td>1 MB</td><td class="r">217,527</td><td class="r">71.1</td><td class="r">48.0</td><td class="r">376</td><td class="r">1.48×</td></tr>
+<tr><td>10 MB</td><td class="r">2,189,895</td><td class="r">686</td><td class="r">472</td><td class="r">3,840</td><td class="r">1.45×</td></tr>
+</table>
+<div class="cards" style="margin-top:36px;">
+<div class="card"><h3>若改以 tiktoken 為基準</h3><p>交叉點約高一倍（冷啟動約 1–2 萬 token），train 上 CUDA 約 20 倍、OpenMP 16 約 6 倍（跨機器估計）。</p></div>
+<div class="card"><h3>O(n log n) 反而較慢</h3><p>heap 版 encode 比 naive 慢 1.53 倍：word 平均約 5 bytes，漸近優勢用不上。</p></div>
+</div>
+<p class="source">課程叢集 i5-10500，單一執行緒；所有實作在每個大小都與循序版逐 token 一致</p>
+
+</section>
+
+<section id="related">
+<p class="eyebrow">相關研究</p>
+<h2>既有工作不是只在字串之間平行，就是放棄精確輸出</h2>
+<table class="compact">
+<tr><th style="width:20%;">工作</th><th style="width:38%;">做法</th><th>與本研究的差異</th></tr>
+<tr><td>tiktoken、HF tokenizers</td><td>Rust；單一字串一個執行緒，批次 API 才平行</td><td>我們在單一字串內平行；單執行緒時 tiktoken 快約 1.5 倍</td></tr>
+<tr><td>LLBPE</td><td>GPU merge；輸出與標準只有 96%–99% 相似，只計 kernel</td><td>我們逐 token 一致，並計入 pretokenize（占 CUDA 時間 58%–69%）</td></tr>
+<tr><td>BlockBPE（2025）</td><td>一個 block 一個序列，不做 regex pretokenize</td><td>移植進我們的 pipeline 後，真實文字上慢 25.5 倍</td></tr>
+<tr><td>GPUTOK（2026）</td><td>延伸 BlockBPE；每輪只 merge 一個 pair，與自家 CPU 版一致</td><td>未處理 regex、計時範圍不明；我們每輪 merge 所有出現位置</td></tr>
+<tr><td>TokTier（2026）</td><td>regex 與 BPE 都在 GPU；agent 對話做增量 tokenization</td><td>印證我們的瓶頸結論：regex 該移到 GPU；我們沒有做增量</td></tr>
+<tr><td>CPU 前處理與 TTFT [1]</td><td>增加整體 CPU 核心，改善不同請求之間</td><td>我們在單一請求內部平行，兩者可以互補</td></tr>
+</table>
+
+</section>
+
+<section id="members" class="alt">
+<p class="eyebrow">各成員貢獻</p>
+<h2>分工</h2>
+<table>
+<tr><th style="width:68%;">工作項目</th><th>負責成員</th></tr>
+<tr><td>循序版實作、與 tiktoken 的正確性驗證、profiling</td><td>[姓名]</td></tr>
+<tr><td>OpenMP 版：排程、平行 pretokenize、記憶體配置</td><td>[姓名]</td></tr>
+<tr><td>CUDA 版：k_short／k_long、hash table、資料傳輸</td><td>[姓名]</td></tr>
+<tr><td>BlockBPE kernel 移植與比較</td><td>[姓名]</td></tr>
+<tr><td>工作站（RTX 2080 Ti）實驗與分析</td><td>[姓名]</td></tr>
+<tr><td>課程叢集實驗：tiktoken／HF 比較、perf 量測</td><td>[姓名]</td></tr>
+<tr><td>報告撰寫與簡報</td><td>[姓名]</td></tr>
+</table>
+
+</section>
+
+<section id="conclusion" class="dark">
+<p class="eyebrow">結論</p>
+<h2>輸入夠長時值得平行化，下一個瓶頸是 CPU 上的 regex</h2>
+<div class="cards">
+<div class="card" style="background:#1E2D4F; border-color:#33456B;"><h3 style="color:#F6F5F1;">有門檻</h3><p>冷啟動約 4 千至 1 萬 token、暖機後不到 2 千 token 就比循序版快；整份語料 CUDA 30 倍、OpenMP 9.4 倍。</p></div>
+<div class="card" style="background:#1E2D4F; border-color:#33456B;"><h3 style="color:#F6F5F1;">損失來自變慢，不是閒置</h3><p>執行緒 98% 忙碌；效率 0.83 來自時脈下降與共用快取競爭。排程只在偏斜資料時重要。</p></div>
+<div class="card" style="background:#1E2D4F; border-color:#33456B;"><h3 style="color:#F6F5F1;">瓶頸移到 pretokenize</h3><p>CUDA 版 58% 的時間在 CPU 的 regex，GPU kernel 只占 11%；Amdahl 上限約 44 倍。</p></div>
+</div>
+<h3 style="color:#F6F5F1; margin-top:48px;">未來工作</h3>
+<ul>
+<li>把 regex pretokenize 平行化或移到 GPU，並移除單執行緒的串接</li>
+<li>讓 pretokenize 與 GPU 傳輸、kernel 分段重疊；GPU buffer 常駐於請求之間</li>
+<li>在推論引擎中實測 TTFT，特別是有 prefix cache 的情況</li>
+</ul>
+
+</section>
+
+</body></html>

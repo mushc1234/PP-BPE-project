@@ -1,0 +1,17 @@
+<section id="baseline" class="withsource">
+<p class="eyebrow">評估 · 與基準實作比較</p>
+<h2>最快的單執行緒實作是 tiktoken，比我們的循序版快約 1.5 倍</h2>
+<table>
+<tr><th>輸入</th><th class="r">token 數</th><th class="r">循序 naive (ms)</th><th class="r">tiktoken (ms)</th><th class="r">HF tokenizers (ms)</th><th class="r">循序 ÷ tiktoken</th></tr>
+<tr><td>8.6 KB</td><td class="r">1,779</td><td class="r">0.635</td><td class="r">0.401</td><td class="r">2.99</td><td class="r">1.58×</td></tr>
+<tr><td>99.7 KB</td><td class="r">21,605</td><td class="r">6.96</td><td class="r">4.75</td><td class="r">45.0</td><td class="r">1.47×</td></tr>
+<tr><td>1 MB</td><td class="r">217,527</td><td class="r">71.1</td><td class="r">48.0</td><td class="r">376</td><td class="r">1.48×</td></tr>
+<tr><td>10 MB</td><td class="r">2,189,895</td><td class="r">686</td><td class="r">472</td><td class="r">3,840</td><td class="r">1.45×</td></tr>
+</table>
+<div class="cards" style="margin-top:36px;">
+<div class="card"><h3>若改以 tiktoken 為基準</h3><p>交叉點約高一倍（冷啟動約 1–2 萬 token），train 上 CUDA 約 20 倍、OpenMP 16 約 6 倍（跨機器估計）。</p></div>
+<div class="card"><h3>O(n log n) 反而較慢</h3><p>heap 版 encode 比 naive 慢 1.53 倍：word 平均約 5 bytes，漸近優勢用不上。</p></div>
+</div>
+<p class="source">課程叢集 i5-10500，單一執行緒；所有實作在每個大小都與循序版逐 token 一致</p>
+<aside>HF 慢 4–7 倍，因為它為每個 token 建立 offset 與字串，做了較多工作。tiktoken 的時間包含建立 Python list，它的 Rust 核心更快。我們的主要加速比以同機器的循序版為基準，這張說明換成 tiktoken 會差多少。</aside>
+</section>

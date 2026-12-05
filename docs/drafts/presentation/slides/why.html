@@ -1,0 +1,22 @@
+<section id="why" class="withsource">
+<p class="eyebrow">評估 · 效率損失的來源</p>
+<h2>執行緒沒有閒置，而是每個執行緒都變慢</h2>
+<div class="cols">
+<div style="width:960px;">
+<table>
+<tr><th>執行緒</th><th class="r">total (ms)</th><th class="r">時脈 GHz</th><th class="r">IPC</th><th class="r">每千指令 cache miss</th></tr>
+<tr><td>1</td><td class="r">34,054</td><td class="r">4.44</td><td class="r">0.874</td><td class="r">2.76</td></tr>
+<tr><td>2</td><td class="r">17,476</td><td class="r">4.36</td><td class="r">0.860</td><td class="r">3.68</td></tr>
+<tr><td>4</td><td class="r">9,232</td><td class="r">4.26</td><td class="r">0.840</td><td class="r">3.83</td></tr>
+<tr class="hl"><td>6</td><td class="r">6,809</td><td class="r">4.17</td><td class="r">0.786</td><td class="r">4.26</td></tr>
+</table>
+<p class="note" style="margin-top:20px;">總指令數 132.1 → 133.1 十億（+0.8%）：同步與 spin-wait 的額外工作可以忽略。</p>
+</div>
+<div class="col" style="gap:24px;">
+<div class="card"><p class="num">98%</p><p>8 執行緒時每個執行緒忙碌的時間比例（工作站）</p></div>
+<div class="card"><p class="num">0.845</p><p>每執行緒指令吞吐（IPC × 時脈）的下降比例，幾乎等於效率 0.83：時脈 −6%、IPC −10%</p></div>
+</div>
+</div>
+<p class="source">課程叢集 i5-10500（6 核、無 hyper-threading），perf stat，train，各 3 次中位數</p>
+<aside>工作站上不能用 perf，所以在叢集量。結論：效率損失可以完整歸因於每個執行緒變慢；來源一是多核同時 turbo 時頻率下降，二是共用 L3 與記憶體的競爭（cache miss 每千指令增加 54%）。</aside>
+</section>

@@ -1,0 +1,11 @@
+<section id="balance" class="alt">
+<p class="eyebrow">評估 · 負載平衡</p>
+<h2>排程只在資料偏斜時重要</h2>
+<div class="cards">
+<div class="card"><p class="num">1–14%</p><h3>真實文字幾乎平衡</h3><p>WikiText 最長的 word 只有 34 bytes；預測的不平衡很小，guided 搭配大 chunk 最快。</p></div>
+<div class="card"><p class="num orange">7.3×</p><h3>長 word 集中時差很多</h3><p>5,000 個長 word 集中在檔案前段：static 不平衡 7.37（最忙 ÷ 平均），encode 3,325 ms；dynamic 1.00，454 ms。</p></div>
+<div class="card"><p class="num">1.86×</p><h3>工作太小，排程就是成本</h3><p>dynamic、chunk 1 比 guided／1024 慢：一個 word 只要約 0.3 µs，搶一次共用計數器的成本與工作同一量級。</p></div>
+</div>
+<div class="takeaway"><p>結論：真實文字用大 chunk；只有長度偏斜的輸入才需要 dynamic 小 chunk。</p></div>
+<aside>提案原本預期 word 長度差異會讓 static 閒置；量測發現真實文字不會，只有合成的偏斜資料會。8 執行緒、工作站。</aside>
+</section>

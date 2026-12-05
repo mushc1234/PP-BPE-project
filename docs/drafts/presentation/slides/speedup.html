@@ -1,0 +1,25 @@
+<section id="speedup" class="withsource">
+<p class="eyebrow">評估 · 加速比</p>
+<h2>整份 WikiText-103：CUDA 快 30 倍，OpenMP 16 執行緒快 9.4 倍</h2>
+<svg aria-label="WikiText-103 train 上各版本相對循序版的加速比：OpenMP 8 執行緒 6.67 倍、16 執行緒 9.37 倍、CUDA end-to-end 25.3 倍、CUDA total 30.2 倍" width="1664" height="460" viewBox="0 0 1664 460">
+<text x="360" y="52" text-anchor="end" font-size="28" fill="#14213D">循序 naive</text>
+<rect x="380" y="16" width="36" height="56" fill="#9CA3AF"/>
+<text x="432" y="54" font-size="28" fill="#4A5568">1×（38,755 ms）</text>
+<text x="360" y="142" text-anchor="end" font-size="28" fill="#14213D">OpenMP 8 執行緒</text>
+<rect x="380" y="106" width="243" height="56" fill="#E0702E"/>
+<text x="639" y="144" font-size="28" font-weight="700" fill="#14213D">6.67×</text><text x="730" y="144" font-size="28" fill="#4A5568">5,809 ms</text>
+<text x="360" y="232" text-anchor="end" font-size="28" fill="#14213D">OpenMP 16 執行緒</text>
+<rect x="380" y="196" width="341" height="56" fill="#E0702E"/>
+<text x="737" y="234" font-size="28" font-weight="700" fill="#14213D">9.37×</text><text x="828" y="234" font-size="28" fill="#4A5568">4,137 ms</text>
+<text x="360" y="322" text-anchor="end" font-size="28" fill="#14213D">CUDA end-to-end</text>
+<rect x="380" y="286" width="922" height="56" fill="#2F6FDE" fill-opacity="0.6"/>
+<text x="1318" y="324" font-size="28" font-weight="700" fill="#14213D">25.3×</text><text x="1418" y="324" font-size="28" fill="#4A5568">1,529 ms</text>
+<text x="360" y="412" text-anchor="end" font-size="28" fill="#14213D">CUDA total</text>
+<rect x="380" y="376" width="1100" height="56" fill="#2F6FDE"/>
+<text x="1496" y="414" font-size="28" font-weight="700" fill="#14213D">30.2×</text>
+<text x="1496" y="446" font-size="24" fill="#4A5568">1,283 ms</text>
+</svg>
+<p class="lead" style="margin-top:24px;">省下 33–37 秒；end-to-end 另含 pinned memory 的配置與 pin（約 244 ms）。</p>
+<p class="source">工作站 ws-2080ti-01；train 539 MB；5 次中位數；基準為同機器的循序 naive 版</p>
+<aside>加速比的分母是我們自己的循序 naive 版，同一台機器。若改以更快的 tiktoken 為基準，大約要除以 1.5（跨機器估計）。</aside>
+</section>

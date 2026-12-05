@@ -1,0 +1,24 @@
+<section id="gpu" class="withsource">
+<p class="eyebrow">評估 · GPU 的瓶頸</p>
+<h2>CUDA 版的時間大多不在 GPU kernel 上</h2>
+<svg aria-label="CUDA 版 end-to-end 約 1,530 ms 的組成：CPU pretokenize 884 ms（58%）、記憶體配置與 pin 244 ms（16%）、資料搬移 242 ms（16%）、GPU kernel 163 ms（11%）" width="1664" height="200" viewBox="0 0 1664 200">
+<text x="0" y="30" font-size="26" font-weight="700" fill="#14213D">CPU pretokenize</text>
+<text x="0" y="64" font-size="24" fill="#4A5568">884 ms · 58%</text>
+<text x="934" y="30" font-size="26" font-weight="700" fill="#14213D">配置與 pin</text>
+<text x="934" y="64" font-size="24" fill="#4A5568">244 ms · 16%</text>
+<text x="1188" y="30" font-size="26" font-weight="700" fill="#14213D">資料搬移</text>
+<text x="1188" y="64" font-size="24" fill="#4A5568">242 ms · 16%</text>
+<text x="1440" y="30" font-size="26" font-weight="700" fill="#14213D">kernel</text>
+<text x="1440" y="64" font-size="24" fill="#4A5568">163 ms · 11%</text>
+<rect x="0" y="84" width="920" height="96" fill="#E0702E"/>
+<rect x="924" y="84" width="252" height="96" fill="#9CA3AF"/>
+<rect x="1180" y="84" width="248" height="96" fill="#14213D"/>
+<rect x="1432" y="84" width="168" height="96" fill="#2F6FDE"/>
+</svg>
+<div class="cards" style="margin-top:40px;">
+<div class="card orange"><h3>Amdahl 上限約 44 倍</h3><p>即使 encode 不花時間，total 也不會低於 pretokenize 的 884 ms；目前已達 30 倍。下一步該平行化或移到 GPU 的是 regex，不是 merge。</p></div>
+<div class="card blue"><h3>BlockBPE kernel 在真實文字上慢 25.5 倍</h3><p>移植進同一條 pipeline、只換 merge kernel：一個 block 處理一個短 word 時大多數 thread 閒置；只有約 64 bytes 的 word 它才較快（0.54×）。</p></div>
+</div>
+<p class="source">工作站 RTX 2080 Ti，train；資料搬移 = pack + H2D + D2H；kernel = k_short + k_long + scan + compact</p>
+<aside>這是目前設計的主要瓶頸。GPU kernel 只占約 11%，資料準備與搬移是它的三倍，CPU 上的 pretokenize 占一半以上。</aside>
+</section>

@@ -1,0 +1,14 @@
+<section id="related">
+<p class="eyebrow">相關研究</p>
+<h2>既有工作不是只在字串之間平行，就是放棄精確輸出</h2>
+<table class="compact">
+<tr><th style="width:20%;">工作</th><th style="width:38%;">做法</th><th>與本研究的差異</th></tr>
+<tr><td>tiktoken、HF tokenizers</td><td>Rust；單一字串一個執行緒，批次 API 才平行</td><td>我們在單一字串內平行；單執行緒時 tiktoken 快約 1.5 倍</td></tr>
+<tr><td>LLBPE</td><td>GPU merge；輸出與標準只有 96%–99% 相似，只計 kernel</td><td>我們逐 token 一致，並計入 pretokenize（占 CUDA 時間 58%–69%）</td></tr>
+<tr><td>BlockBPE（2025）</td><td>一個 block 一個序列，不做 regex pretokenize</td><td>移植進我們的 pipeline 後，真實文字上慢 25.5 倍</td></tr>
+<tr><td>GPUTOK（2026）</td><td>延伸 BlockBPE；每輪只 merge 一個 pair，與自家 CPU 版一致</td><td>未處理 regex、計時範圍不明；我們每輪 merge 所有出現位置</td></tr>
+<tr><td>TokTier（2026）</td><td>regex 與 BPE 都在 GPU；agent 對話做增量 tokenization</td><td>印證我們的瓶頸結論：regex 該移到 GPU；我們沒有做增量</td></tr>
+<tr><td>CPU 前處理與 TTFT [1]</td><td>增加整體 CPU 核心，改善不同請求之間</td><td>我們在單一請求內部平行，兩者可以互補</td></tr>
+</table>
+<aside>GPUTOK 的摘要說比 tiktoken 快 1.7 倍，但它自己的表格是 11.2 倍，引用時要小心。TokTier 是最接近的工作，也指出 prefix cache 讓 tokenization 占 TTFT 的比例變大。</aside>
+</section>

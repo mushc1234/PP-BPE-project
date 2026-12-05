@@ -1,0 +1,57 @@
+<line x1="110" x2="1290" y1="500.0" y2="500.0" stroke="#D9D6CC"/><text x="96" y="508.0" text-anchor="end" font-size="24" fill="#4A5568">0.02×</text>
+<line x1="110" x2="1290" y1="388.2" y2="388.2" stroke="#D9D6CC"/><text x="96" y="396.2" text-anchor="end" font-size="24" fill="#4A5568">0.1×</text>
+<line x1="110" x2="1290" y1="228.2" y2="228.2" stroke="#D9D6CC"/><text x="96" y="236.2" text-anchor="end" font-size="24" fill="#4A5568">1×</text>
+<line x1="110" x2="1290" y1="68.2" y2="68.2" stroke="#D9D6CC"/><text x="96" y="76.2" text-anchor="end" font-size="24" fill="#4A5568">10×</text>
+<text x="188.5" y="540" text-anchor="middle" font-size="24" fill="#4A5568">1 KB</text>
+<text x="542.2" y="540" text-anchor="middle" font-size="24" fill="#4A5568">10 KB</text>
+<text x="896.0" y="540" text-anchor="middle" font-size="24" fill="#4A5568">100 KB</text>
+<text x="1249.7" y="540" text-anchor="middle" font-size="24" fill="#4A5568">1 MB</text>
+<line x1="110" x2="1290" y1="228.2" y2="228.2" stroke="#14213D" stroke-width="2" stroke-dasharray="8 6"/><text x="120" y="216.2" font-size="24" fill="#14213D">與循序版同速 1×</text>
+<path d="M145.7 325.9 L519.7 188.0 L601.6 156.8 L642.0 141.4 L707.5 112.1 L754.1 99.3 L789.2 85.9 L840.0 74.1 L895.6 58.1 L1249.7 33.0" fill="none" stroke="#2F6FDE" stroke-width="4" stroke-dasharray="10 7"/>
+<circle cx="145.7" cy="325.9" r="6" fill="#2F6FDE"/>
+<circle cx="519.7" cy="188.0" r="6" fill="#2F6FDE"/>
+<circle cx="601.6" cy="156.8" r="6" fill="#2F6FDE"/>
+<circle cx="642.0" cy="141.4" r="6" fill="#2F6FDE"/>
+<circle cx="707.5" cy="112.1" r="6" fill="#2F6FDE"/>
+<circle cx="754.1" cy="99.3" r="6" fill="#2F6FDE"/>
+<circle cx="789.2" cy="85.9" r="6" fill="#2F6FDE"/>
+<circle cx="840.0" cy="74.1" r="6" fill="#2F6FDE"/>
+<circle cx="895.6" cy="58.1" r="6" fill="#2F6FDE"/>
+<circle cx="1249.7" cy="33.0" r="6" fill="#2F6FDE"/>
+<text x="1267.7" y="41.0" font-size="26" fill="#14213D">CUDA 暖機 16.6×</text>
+<path d="M145.7 464.4 L519.7 320.5 L601.6 288.0 L642.0 273.3 L707.5 243.0 L754.1 244.3 L789.2 216.9 L840.0 207.7 L895.6 169.1 L1249.7 65.2" fill="none" stroke="#2F6FDE" stroke-width="4"/>
+<circle cx="145.7" cy="464.4" r="6" fill="#2F6FDE"/>
+<circle cx="519.7" cy="320.5" r="6" fill="#2F6FDE"/>
+<circle cx="601.6" cy="288.0" r="6" fill="#2F6FDE"/>
+<circle cx="642.0" cy="273.3" r="6" fill="#2F6FDE"/>
+<circle cx="707.5" cy="243.0" r="6" fill="#2F6FDE"/>
+<circle cx="754.1" cy="244.3" r="6" fill="#2F6FDE"/>
+<circle cx="789.2" cy="216.9" r="6" fill="#2F6FDE"/>
+<circle cx="840.0" cy="207.7" r="6" fill="#2F6FDE"/>
+<circle cx="895.6" cy="169.1" r="6" fill="#2F6FDE"/>
+<circle cx="1249.7" cy="65.2" r="6" fill="#2F6FDE"/>
+<text x="1267.7" y="73.2" font-size="26" fill="#14213D">CUDA 冷啟動 10.4×</text>
+<path d="M145.7 228.2 L519.7 162.0 L601.6 154.8 L642.0 149.8 L707.5 145.7 L754.1 142.5 L789.2 140.4 L840.0 141.7 L895.6 142.9 L1249.7 95.5" fill="none" stroke="#E0702E" stroke-width="4" stroke-dasharray="10 7"/>
+<circle cx="145.7" cy="228.2" r="6" fill="#E0702E"/>
+<circle cx="519.7" cy="162.0" r="6" fill="#E0702E"/>
+<circle cx="601.6" cy="154.8" r="6" fill="#E0702E"/>
+<circle cx="642.0" cy="149.8" r="6" fill="#E0702E"/>
+<circle cx="707.5" cy="145.7" r="6" fill="#E0702E"/>
+<circle cx="754.1" cy="142.5" r="6" fill="#E0702E"/>
+<circle cx="789.2" cy="140.4" r="6" fill="#E0702E"/>
+<circle cx="840.0" cy="141.7" r="6" fill="#E0702E"/>
+<circle cx="895.6" cy="142.9" r="6" fill="#E0702E"/>
+<circle cx="1249.7" cy="95.5" r="6" fill="#E0702E"/>
+<text x="1267.7" y="103.5" font-size="26" fill="#14213D">OpenMP 16 暖機 6.7×</text>
+<path d="M145.7 414.1 L519.7 274.3 L601.6 249.4 L642.0 232.4 L707.5 217.9 L754.1 205.1 L789.2 197.2 L840.0 185.6 L895.6 175.1 L1249.7 134.8" fill="none" stroke="#E0702E" stroke-width="4"/>
+<circle cx="145.7" cy="414.1" r="6" fill="#E0702E"/>
+<circle cx="519.7" cy="274.3" r="6" fill="#E0702E"/>
+<circle cx="601.6" cy="249.4" r="6" fill="#E0702E"/>
+<circle cx="642.0" cy="232.4" r="6" fill="#E0702E"/>
+<circle cx="707.5" cy="217.9" r="6" fill="#E0702E"/>
+<circle cx="754.1" cy="205.1" r="6" fill="#E0702E"/>
+<circle cx="789.2" cy="197.2" r="6" fill="#E0702E"/>
+<circle cx="840.0" cy="185.6" r="6" fill="#E0702E"/>
+<circle cx="895.6" cy="175.1" r="6" fill="#E0702E"/>
+<circle cx="1249.7" cy="134.8" r="6" fill="#E0702E"/>
+<text x="1267.7" y="142.8" font-size="26" fill="#14213D">OpenMP 16 冷啟動 3.8×</text>

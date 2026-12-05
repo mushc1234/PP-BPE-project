@@ -1,0 +1,11 @@
+<section id="omp">
+<p class="eyebrow">平行化方式 · CPU（OpenMP）</p>
+<h2>每一步都避開共享寫入與序列段</h2>
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:32px;">
+<div class="card orange"><h3>1. 平行 pretokenize</h3><p>在 regex 比對不會跨越的安全切點切塊，各塊平行跑 regex 再串接；結果與循序版逐 span 相同。</p></div>
+<div class="card orange"><h3>2. 一個 word 一個工作單位</h3><p>guided、chunk 1024。chunk 1 時每個 word 都要搶一次共用計數器，反而慢 1.86 倍。</p></div>
+<div class="card orange"><h3>3. 無鎖輸出</h3><p>每個執行緒寫自己的 buffer，再用 prefix sum 算出各自的位置並平行複製；輸出順序與排程無關。</p></div>
+<div class="card orange"><h3>4. 記憶體也要平行</h3><p>每個執行緒重用 scratch buffer（encode −11.1%）；大陣列改在平行迴圈中 first-touch（total −10.2%）。</p></div>
+</div>
+<aside>重點不是用了 OpenMP，而是四個設計決策：怎麼切 pretokenize、工作單位多大、輸出怎麼合併、記憶體怎麼配置。每一項都有量到的數字支持。</aside>
+</section>

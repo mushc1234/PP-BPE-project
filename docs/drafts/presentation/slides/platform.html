@@ -1,0 +1,10 @@
+<section id="platform">
+<p class="eyebrow">評估 · 測試平台</p>
+<h2>所有加速比都在同一台工作站上量測</h2>
+<div class="cards">
+<div class="card ink"><h3>主要平台：工作站</h3><p>Intel Xeon W-2245，8 核 16 執行緒</p><p>NVIDIA RTX 2080 Ti（11 GB）</p><p style="margin-top:16px;"><b>用途：</b>所有平行版結果與其基準（循序版）</p></div>
+<div class="card ink"><h3>課程叢集</h3><p>Intel Core i5-10500，每個 job 6 個 CPU</p><p>GTX 1060 6 GB／RTX 5050 8 GB</p><p style="margin-top:16px;"><b>用途：</b>tiktoken 與 HF 單執行緒參考、perf 硬體計數器</p></div>
+<div class="card ink"><h3>資料與量測</h3><p>WikiText-103 train：539 MB，1.18 億 token；前綴 757 B 到 100 MB</p><p style="margin-top:16px;">冷啟動與暖機分開量；小輸入 20 次、train 5 次取中位數，整組重跑兩次</p></div>
+</div>
+<aside>平行版與基準都在同一台機器、同一份程式下比較；叢集只用來做單執行緒參考與 profiling，不跨機器相除。</aside>
+</section>

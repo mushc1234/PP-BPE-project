@@ -1,0 +1,18 @@
+<section id="solution">
+<p class="eyebrow">提出的方法</p>
+<h2>把 tokenization 拆成兩層：先切 word，再平行 encode</h2>
+<div class="pipe">
+<div class="stage io"><p class="tag">輸入</p><h3>UTF-8 文字</h3><p>一個請求的整段 prompt</p></div>
+<div class="arrow">→</div>
+<div class="stage cpu"><p class="tag">CPU · OpenMP</p><h3>Pretokenize</h3><p>GPT-2 regex 把文字切成互相獨立的 word</p></div>
+<div class="arrow">→</div>
+<div class="stage gpu"><p class="tag">CPU 或 GPU</p><h3>Encode</h3><p>每個 word 內反覆 merge rank 最低的 pair</p></div>
+<div class="arrow">→</div>
+<div class="stage io"><p class="tag">輸出</p><h3>Token id</h3><p>與 tiktoken 逐 token 相同</p></div>
+</div>
+<div class="cards" style="margin-top:48px;">
+<div class="card"><h3>平行的單位是 word</h3><p>word 之間完全獨立；同一個 word 內每一輪 merge 都依賴上一輪，而且平均只有約 4 個 pair，不值得在 word 內平行。</p></div>
+<div class="card"><h3>正確性先於速度</h3><p>每個設定計時前先和循序版逐 byte 比對；循序版在 WikiText-103 test（28 萬 token）上與 tiktoken 完全一致。</p></div>
+</div>
+<aside>這張是整個專題的骨架：pretokenize 決定平行的單位，encode 是主要計算。後面兩張分別講 CPU 與 GPU 上怎麼平行。</aside>
+</section>

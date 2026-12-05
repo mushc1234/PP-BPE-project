@@ -1,0 +1,12 @@
+<section id="problem">
+<p class="eyebrow">問題定義</p>
+<h2>在單一請求內部平行化 GPT-2 BPE，且輸出完全不變</h2>
+<p class="lead">給定一段文字，以 CPU（OpenMP）或 GPU（CUDA）平行化 tokenization，輸出必須與 tiktoken 逐 token 一致。我們要回答三個問題：</p>
+<div class="cards" style="margin-top:40px;">
+<div class="card"><p class="num orange">何時</p><p>輸入多長之後，平行版才比循序版快？冷啟動與暖機各是多少？</p></div>
+<div class="card"><p class="num orange">多快</p><p>大輸入能快多少？OpenMP 的擴展性與效率如何？</p></div>
+<div class="card"><p class="num orange">瓶頸</p><p>加速之後，時間花在哪裡？下一步該平行化什麼？</p></div>
+</div>
+<p class="note" style="margin-top:32px;">計時範圍：pretokenize + encode，CUDA 另含 H2D、kernel 與 D2H；不含讀檔與載入 vocab。</p>
+<aside>重點是「單一請求內部」：不是把很多請求分給很多執行緒，而是讓一個長請求本身變快。精確輸出是硬限制。</aside>
+</section>

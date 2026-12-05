@@ -1,0 +1,11 @@
+<section id="motivation">
+<p class="eyebrow">引言與動機</p>
+<h2>模型開始生成之前，整段輸入都要先變成 token</h2>
+<div class="cards" style="margin-top:16px;">
+<div class="card orange"><h3>在關鍵路徑上</h3><p>Tokenization 位在使用者等待的時間（TTFT）裡：第一個 token 產生之前，整段 prompt 必須先轉成 token。</p></div>
+<div class="card ink"><h3>長輸入很常見</h3><p>RAG、程式碼助理與 agent 對話常有 1 萬到數十萬 token；模型的 context 已到 128K–1M。</p></div>
+<div class="card blue"><h3>只用一個執行緒</h3><p>tiktoken、Hugging Face tokenizers 對單一字串只用一個執行緒；平行只發生在批次中的多個字串之間。</p></div>
+</div>
+<div class="takeaway"><p>有 prefix cache 時 prefill 變短，tokenization 可占 TTFT 的 10%–64%（TokTier, 2026）。</p></div>
+<aside>強調三點：tokenization 在關鍵路徑上、長輸入常見、主流實作單一請求只用一個執行緒。prefix cache 的數字來自 TokTier 對 15 萬次 coding agent 呼叫的量測。</aside>
+</section>
